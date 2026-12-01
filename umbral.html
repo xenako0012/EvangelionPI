@@ -1,1 +1,2212 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#120a20" />
+<meta name="description" content="UMBRAL · Protocolo E-07 — juego narrativo de decisiones. Prototipo jugable." />
+<title>UMBRAL · Protocolo E-07</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --void:#120a20; --void2:#1a0f2e; --panel:rgba(26,15,46,.78);
+  --green:#7cff6b; --bone:#f2efe6; --dim:#9b93ab; --line:rgba(124,255,107,.22);
+  --alarm:#ff3b4d; --amber:#ffc857; --ice:#6bcbff;
+  --scale:1; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body,#root{height:100%}
+body{
+  margin:0; background:var(--void); color:var(--bone);
+  font-family:Inter,system-ui,-apple-system,sans-serif; font-size:calc(15px * var(--scale));
+  line-height:1.55; -webkit-font-smoothing:antialiased; overscroll-behavior:none;
+}
+button{font:inherit; color:inherit; cursor:pointer; border:0; background:none}
+input,select{font:inherit; color:inherit}
+h1,h2,h3{font-family:'Chakra Petch',system-ui,sans-serif; letter-spacing:.04em; margin:0; line-height:1.15}
+.mono{font-family:'Roboto Mono',ui-monospace,monospace}
 
+.app{position:relative; min-height:100%; display:flex; flex-direction:column}
+.bg-grid{position:fixed; inset:0; pointer-events:none; z-index:0;
+  background-image:linear-gradient(rgba(124,255,107,.055) 1px, transparent 1px),
+                   linear-gradient(90deg, rgba(124,255,107,.055) 1px, transparent 1px);
+  background-size:44px 44px;
+  mask-image:radial-gradient(circle at 50% 30%, #000 20%, transparent 78%);
+  -webkit-mask-image:radial-gradient(circle at 50% 30%, #000 20%, transparent 78%);
+}
+.glow{position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:radial-gradient(600px 380px at 82% -8%, rgba(124,255,107,.13), transparent 70%),
+             radial-gradient(520px 340px at 8% 100%, rgba(107,203,255,.10), transparent 70%),
+             radial-gradient(700px 500px at 50% 50%, rgba(26,15,46,.0), rgba(10,5,18,.85) 100%);
+}
+.scan{position:fixed; inset:0; pointer-events:none; z-index:3; opacity:.35;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px);
+  mix-blend-mode:multiply;
+}
+.shell{position:relative; z-index:2; width:100%; max-width:1080px; margin:0 auto; padding:18px 18px 40px; flex:1}
+
+/* topbar */
+.topbar{position:sticky; top:0; z-index:5; backdrop-filter:blur(10px);
+  background:linear-gradient(180deg, rgba(18,10,32,.94), rgba(18,10,32,.72));
+  border-bottom:1px solid rgba(124,255,107,.14)}
+.topbar-in{max-width:1080px; margin:0 auto; padding:10px 18px; display:flex; align-items:center; gap:14px}
+.logo{font-family:'Chakra Petch'; font-weight:700; letter-spacing:.22em; font-size:.95rem; color:var(--green)}
+.logo small{display:block; font-family:'Roboto Mono'; font-size:.58rem; letter-spacing:.18em; color:var(--dim)}
+.chip{display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px;
+  border:1px solid rgba(124,255,107,.18); background:rgba(124,255,107,.06);
+  font-family:'Roboto Mono'; font-size:.74rem; color:var(--bone); white-space:nowrap}
+.chip b{color:var(--green); font-weight:500}
+.chip.ice{border-color:rgba(107,203,255,.25); background:rgba(107,203,255,.07)}
+.chip.ice b{color:var(--ice)}
+.chip.amber{border-color:rgba(255,200,87,.25); background:rgba(255,200,87,.07)}
+.chip.amber b{color:var(--amber)}
+.dot{width:7px; height:7px; border-radius:99px; background:var(--green); box-shadow:0 0 8px var(--green)}
+.dot.off{background:var(--alarm); box-shadow:0 0 8px var(--alarm)}
+.spacer{flex:1}
+
+/* panels + buttons */
+.panel{position:relative; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+  padding:18px; backdrop-filter:blur(6px);
+  clip-path:polygon(0 10px,10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.panel.tight{padding:13px}
+.panel h2{font-size:1.02rem; letter-spacing:.14em; text-transform:uppercase}
+.panel h3{font-size:.92rem; letter-spacing:.1em; text-transform:uppercase; color:var(--green)}
+.tag{font-family:'Roboto Mono'; font-size:.66rem; letter-spacing:.16em; color:var(--dim); text-transform:uppercase}
+.hr{height:1px; background:var(--line); margin:14px 0}
+.row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+.col{display:flex; flex-direction:column; gap:10px}
+.grow{flex:1}
+
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:11px 18px; border-radius:10px;
+  border:1px solid rgba(124,255,107,.28); background:rgba(124,255,107,.07); color:var(--bone);
+  font-family:'Chakra Petch'; font-weight:500; letter-spacing:.1em; font-size:.86rem; text-transform:uppercase;
+  transition:transform .16s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease}
+.btn:hover:not(:disabled){background:rgba(124,255,107,.14); border-color:rgba(124,255,107,.5); box-shadow:0 0 0 1px rgba(124,255,107,.18), 0 8px 26px rgba(124,255,107,.1)}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.4; cursor:not-allowed}
+.btn.primary{background:linear-gradient(180deg,#8dff7c,#5fe04f); color:#0d1a0b; border-color:#8dff7c; font-weight:700;
+  box-shadow:0 8px 26px rgba(124,255,107,.25)}
+.btn.primary:hover{box-shadow:0 10px 34px rgba(124,255,107,.38)}
+.btn.ghost{background:transparent; border-color:rgba(242,239,230,.16); color:var(--dim)}
+.btn.ghost:hover{color:var(--bone); border-color:rgba(242,239,230,.34); background:rgba(242,239,230,.05)}
+.btn.danger{border-color:rgba(255,59,77,.4); background:rgba(255,59,77,.08); color:#ffb3ba}
+.btn.wide{width:100%}
+.btn.sm{padding:7px 12px; font-size:.74rem}
+
+/* splash */
+.splash{min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:22px; position:relative; z-index:2; padding:24px}
+.splash h1{font-size:clamp(2.6rem,11vw,5rem); letter-spacing:.18em; color:var(--bone); text-shadow:0 0 34px rgba(124,255,107,.35)}
+.splash .sub{font-family:'Roboto Mono'; font-size:.72rem; letter-spacing:.42em; color:var(--green); text-transform:uppercase}
+.boot{width:min(420px,86vw); font-family:'Roboto Mono'; font-size:.72rem; color:var(--dim)}
+.boot .bar{height:3px; background:rgba(124,255,107,.12); border-radius:99px; overflow:hidden; margin-top:10px}
+.boot .fill{height:100%; background:linear-gradient(90deg,#7cff6b,#6bcbff); width:0; transition:width .4s linear}
+
+/* menu */
+.menu-hero{display:flex; flex-direction:column; gap:6px; margin:8px 0 18px}
+.menu-hero h1{font-size:clamp(1.7rem,6vw,2.6rem); letter-spacing:.12em}
+.menu-hero .sub{color:var(--dim); font-size:.9rem}
+.grid2{display:grid; grid-template-columns:repeat(2,1fr); gap:12px}
+.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+.grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:10px}
+@media(max-width:720px){.grid3,.grid4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:420px){.grid2{grid-template-columns:1fr}}
+
+.tile{display:flex; flex-direction:column; gap:4px; align-items:flex-start; padding:16px; border-radius:12px;
+  border:1px solid var(--line); background:linear-gradient(160deg, rgba(124,255,107,.07), rgba(26,15,46,.6));
+  transition:transform .16s ease, border-color .16s ease, background .16s ease; text-align:left}
+.tile:hover{border-color:rgba(124,255,107,.5); transform:translateY(-2px); background:linear-gradient(160deg, rgba(124,255,107,.12), rgba(26,15,46,.7))}
+.tile .ico{font-size:1.25rem; color:var(--green)}
+.tile b{font-family:'Chakra Petch'; letter-spacing:.1em; font-size:.9rem; text-transform:uppercase}
+.tile span{font-size:.76rem; color:var(--dim)}
+
+/* episodes */
+.episodes{display:flex; gap:14px; overflow-x:auto; padding:4px 2px 16px; scroll-snap-type:x mandatory}
+.ep{min-width:250px; scroll-snap-align:start; display:flex; flex-direction:column; gap:10px; position:relative}
+.ep .thumb{height:104px; border-radius:10px; position:relative; overflow:hidden; border:1px solid var(--line);
+  background:linear-gradient(150deg,#16233a,#1a0f2e 60%,#0f2a1e)}
+.ep .thumb::after{content:''; position:absolute; inset:0; background-image:linear-gradient(rgba(124,255,107,.1) 1px,transparent 1px); background-size:100% 9px; opacity:.5}
+.ep .num{position:absolute; left:12px; bottom:8px; font-family:'Chakra Petch'; font-size:2.2rem; color:rgba(242,239,230,.16); letter-spacing:.1em}
+.ep.locked{opacity:.55}
+.badge{position:absolute; top:8px; right:8px; font-family:'Roboto Mono'; font-size:.68rem; padding:3px 8px; border-radius:6px; background:rgba(18,10,32,.82); border:1px solid var(--line)}
+.badge.S{color:#0d1a0b; background:linear-gradient(180deg,#b6ff8f,#5fe04f); border-color:#8dff7c; font-weight:700}
+.badge.A{color:var(--green); border-color:rgba(124,255,107,.5)}
+.badge.B{color:var(--ice); border-color:rgba(107,203,255,.45)}
+.badge.C{color:var(--amber); border-color:rgba(255,200,87,.45)}
+.progress{height:6px; border-radius:99px; background:rgba(242,239,230,.08); overflow:hidden}
+.progress i{display:block; height:100%; background:linear-gradient(90deg,#7cff6b,#6bcbff)}
+
+/* game */
+.game{display:flex; flex-direction:column; gap:12px; min-height:calc(100vh - 130px)}
+.hud{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+.pips{display:flex; gap:5px}
+.pip{width:15px; height:15px; border-radius:4px; border:1px solid rgba(255,59,77,.5); background:rgba(255,59,77,.16)}
+.pip.on{background:linear-gradient(180deg,#ff6b7a,#ff2d3f); border-color:#ff6b7a; box-shadow:0 0 10px rgba(255,59,77,.5)}
+.scene{position:relative; flex:1; min-height:210px; border-radius:12px; overflow:hidden; border:1px solid var(--line);
+  background:radial-gradient(120% 90% at 50% 6%, #23406b, #1a1230 52%, #0d0718 100%)}
+.scene .sea{position:absolute; left:0; right:0; bottom:0; height:42%;
+  background:linear-gradient(180deg, rgba(124,255,107,.42), rgba(12,32,26,.92));
+  clip-path:polygon(0 34%, 12% 26%, 26% 38%, 40% 22%, 55% 36%, 70% 24%, 84% 36%, 100% 26%, 100% 100%, 0 100%)}
+.scene .node{position:absolute; left:50%; top:24%; width:96px; height:96px; margin-left:-48px; border-radius:50%;
+  border:2px solid rgba(124,255,107,.55); box-shadow:0 0 40px rgba(124,255,107,.35), inset 0 0 30px rgba(124,255,107,.3);
+  animation:pulse 3.4s ease-in-out infinite}
+.scene .node::after{content:''; position:absolute; inset:26px; border-radius:50%; background:rgba(124,255,107,.5); filter:blur(6px)}
+@keyframes pulse{0%,100%{transform:scale(1); opacity:.85}50%{transform:scale(1.08); opacity:1}}
+.scene .lbl{position:absolute; left:12px; top:10px; font-family:'Roboto Mono'; font-size:.66rem; letter-spacing:.2em; color:rgba(242,239,230,.6)}
+.dialogue{display:flex; gap:12px; align-items:flex-start}
+.portrait{width:52px; height:52px; flex:none; border-radius:10px; display:grid; place-items:center;
+  font-family:'Chakra Petch'; font-weight:700; font-size:1.15rem; color:#0d1a0b; background:linear-gradient(160deg,#8dff7c,#43b7d8)}
+.portrait.cora{background:linear-gradient(160deg,#6bcbff,#3b6bff); color:#04121d}
+.portrait.nodo{background:linear-gradient(160deg,#ff6b7a,#7c2d8f); color:#1a0410}
+.portrait.ik{background:linear-gradient(160deg,#ffc857,#ff7a45); color:#241002}
+.portrait.alba{background:linear-gradient(160deg,#d3a4ff,#7a5cff); color:#12061f}
+.speaker{font-family:'Chakra Petch'; font-size:.78rem; letter-spacing:.16em; color:var(--green); text-transform:uppercase}
+.line{font-size:1rem; margin-top:2px}
+.options{display:flex; flex-direction:column; gap:8px}
+.opt{display:flex; gap:12px; align-items:center; width:100%; text-align:left; padding:13px 15px; border-radius:11px;
+  border:1px solid rgba(242,239,230,.13); background:rgba(242,239,230,.04); transition:all .16s ease}
+.opt:hover:not(:disabled){border-color:rgba(124,255,107,.55); background:rgba(124,255,107,.1); transform:translateX(3px)}
+.opt:disabled{opacity:.42; cursor:not-allowed}
+.opt.focus,.opt:focus-visible{outline:2px solid rgba(124,255,107,.75); outline-offset:2px; border-color:rgba(124,255,107,.55)}
+.btn:focus-visible,.tile:focus-visible,.frag:focus-visible,.av:focus-visible{outline:2px solid rgba(124,255,107,.8); outline-offset:2px}
+.opt .n{font-family:'Roboto Mono'; font-size:.74rem; color:var(--green); border:1px solid rgba(124,255,107,.3);
+  border-radius:6px; width:22px; height:22px; display:grid; place-items:center; flex:none}
+.opt .txt{flex:1; font-size:.92rem}
+.opt .meta{font-family:'Roboto Mono'; font-size:.68rem; color:var(--dim); white-space:nowrap}
+.opt .meta b{color:var(--green)}
+.opt .meta i{color:var(--alarm); font-style:normal}
+
+/* modal */
+.overlay{position:fixed; inset:0; z-index:20; background:rgba(8,4,14,.82); backdrop-filter:blur(7px);
+  display:flex; align-items:center; justify-content:center; padding:20px; animation:fade .2s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.modal{width:min(480px,100%); max-height:88vh; overflow:auto}
+
+/* result */
+.rank-seal{width:132px; height:132px; margin:0 auto; border-radius:50%; display:grid; place-items:center;
+  font-family:'Chakra Petch'; font-size:3.4rem; font-weight:700; letter-spacing:0;
+  border:3px solid var(--green); color:var(--green); box-shadow:0 0 50px rgba(124,255,107,.3), inset 0 0 40px rgba(124,255,107,.13);
+  animation:seal .5s cubic-bezier(.2,1.4,.4,1)}
+.rank-seal.S{color:#0d1a0b; background:linear-gradient(160deg,#b6ff8f,#5fe04f); border-color:#c9ffab}
+.rank-seal.C{color:var(--amber); border-color:var(--amber); box-shadow:0 0 50px rgba(255,200,87,.24), inset 0 0 40px rgba(255,200,87,.1)}
+.rank-seal.X{color:var(--alarm); border-color:var(--alarm); box-shadow:0 0 50px rgba(255,59,77,.3), inset 0 0 40px rgba(255,59,77,.14)}
+@keyframes seal{0%{transform:scale(.4) rotate(-16deg); opacity:0}100%{transform:scale(1) rotate(0); opacity:1}}
+.breakdown{display:flex; flex-direction:column; gap:7px; font-family:'Roboto Mono'; font-size:.8rem}
+.breakdown div{display:flex; justify-content:space-between; padding-bottom:6px; border-bottom:1px dashed rgba(242,239,230,.1)}
+.breakdown b{color:var(--green)}
+
+/* cards */
+.shopcard{display:flex; flex-direction:column; gap:8px}
+.shopcard .lvl{display:flex; gap:4px}
+.shopcard .lvl i{width:22px; height:5px; border-radius:99px; background:rgba(242,239,230,.14)}
+.shopcard .lvl i.on{background:var(--green); box-shadow:0 0 8px rgba(124,255,107,.6)}
+.frag{aspect-ratio:1; border-radius:10px; border:1px solid var(--line); display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:6px; padding:8px; text-align:center; background:rgba(124,255,107,.05); cursor:pointer; transition:all .16s ease}
+.frag:hover{border-color:rgba(124,255,107,.55); background:rgba(124,255,107,.12)}
+.frag.locked{background:rgba(242,239,230,.03); border-color:rgba(242,239,230,.1); color:rgba(242,239,230,.24); cursor:default}
+.frag .g{font-size:1.3rem; color:var(--green)}
+.frag.locked .g{color:rgba(242,239,230,.2)}
+.frag .nm{font-size:.66rem; line-height:1.25; color:var(--bone)}
+.frag.locked .nm{color:rgba(242,239,230,.28)}
+
+/* ranking */
+.rk{display:flex; flex-direction:column; gap:2px}
+.rkrow{display:flex; align-items:center; gap:11px; padding:9px 12px; border-radius:9px; border:1px solid transparent}
+.rkrow:nth-child(odd){background:rgba(242,239,230,.025)}
+.rkrow.me{border-color:rgba(124,255,107,.5); background:rgba(124,255,107,.1); position:sticky; bottom:0}
+.rkrow .pos{font-family:'Roboto Mono'; font-size:.78rem; color:var(--dim); width:26px; text-align:right; flex:none}
+.rkrow .av{width:28px; height:28px; border-radius:8px; display:grid; place-items:center; flex:none;
+  font-family:'Chakra Petch'; font-size:.8rem; background:rgba(124,255,107,.15); color:var(--green); border:1px solid rgba(124,255,107,.25)}
+.rkrow .nm{flex:1; font-size:.86rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.rkrow .sc{font-family:'Roboto Mono'; font-size:.8rem; color:var(--green)}
+.skel{height:44px; border-radius:9px; background:linear-gradient(90deg, rgba(242,239,230,.04), rgba(242,239,230,.1), rgba(242,239,230,.04));
+  background-size:200% 100%; animation:shimmer 1.3s linear infinite}
+@keyframes shimmer{from{background-position:180% 0}to{background-position:-80% 0}}
+
+/* misc */
+.empty{padding:34px 18px; text-align:center; color:var(--dim); border:1px dashed rgba(242,239,230,.16); border-radius:12px}
+.empty .g{font-size:1.7rem; color:rgba(124,255,107,.5); display:block; margin-bottom:8px}
+.toggle{width:46px; height:26px; border-radius:99px; background:rgba(242,239,230,.12); border:1px solid rgba(242,239,230,.16);
+  position:relative; transition:background .18s ease; flex:none}
+.toggle::after{content:''; position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:99px; background:var(--dim); transition:all .18s ease}
+.toggle.on{background:rgba(124,255,107,.24); border-color:rgba(124,255,107,.5)}
+.toggle.on::after{left:22px; background:var(--green); box-shadow:0 0 10px rgba(124,255,107,.6)}
+.setrow{display:flex; align-items:center; gap:14px; padding:11px 0; border-bottom:1px dashed rgba(242,239,230,.09)}
+.setrow:last-child{border-bottom:0}
+.setrow .lbl{flex:1}
+.setrow .lbl b{display:block; font-size:.88rem; font-weight:500}
+.setrow .lbl span{font-size:.74rem; color:var(--dim)}
+input[type=range]{width:130px; accent-color:#7cff6b}
+.field{display:flex; flex-direction:column; gap:6px}
+.field label{font-family:'Roboto Mono'; font-size:.68rem; letter-spacing:.14em; color:var(--dim); text-transform:uppercase}
+.field input,.field select{padding:11px 13px; border-radius:10px; border:1px solid rgba(242,239,230,.16);
+  background:rgba(10,5,18,.6); color:var(--bone); outline:none; transition:border-color .16s}
+.field input:focus,.field select:focus{border-color:rgba(124,255,107,.6)}
+.avatars{display:flex; gap:8px; flex-wrap:wrap}
+.av{width:44px; height:44px; border-radius:11px; display:grid; place-items:center; font-family:'Chakra Petch'; font-weight:700;
+  border:2px solid transparent; background:rgba(242,239,230,.06); color:var(--bone)}
+.av.on{border-color:var(--green); background:rgba(124,255,107,.16); color:var(--green); box-shadow:0 0 16px rgba(124,255,107,.25)}
+.stat{display:flex; flex-direction:column; gap:2px; padding:11px; border-radius:9px; border:1px solid rgba(242,239,230,.08); background:rgba(242,239,230,.025)}
+.stat b{font-family:'Chakra Petch'; font-size:1.15rem; color:var(--green)}
+.stat span{font-size:.7rem; color:var(--dim); line-height:1.3}
+.ach{display:flex; gap:11px; align-items:center; padding:10px 0; border-bottom:1px dashed rgba(242,239,230,.09)}
+.ach:last-child{border-bottom:0}
+.ach .g{width:34px; height:34px; border-radius:9px; display:grid; place-items:center; flex:none;
+  background:rgba(242,239,230,.05); color:rgba(242,239,230,.25)}
+.ach.on .g{background:rgba(124,255,107,.16); color:var(--green); border:1px solid rgba(124,255,107,.35)}
+.ach .nm{flex:1; font-size:.84rem}
+.ach .nm span{display:block; font-size:.72rem; color:var(--dim)}
+.ach .ok{font-family:'Roboto Mono'; font-size:.66rem; color:var(--dim)}
+.ach.on .ok{color:var(--green)}
+.banner{display:flex; gap:9px; align-items:center; padding:9px 13px; border-radius:9px; margin-bottom:12px;
+  border:1px solid rgba(255,200,87,.35); background:rgba(255,200,87,.08); font-size:.8rem; color:#ffe4a8}
+.offline-banner{position:fixed; left:0; right:0; top:0; z-index:30; padding:7px; text-align:center;
+  font-family:'Roboto Mono'; font-size:.72rem; background:rgba(255,59,77,.16); border-bottom:1px solid rgba(255,59,77,.4); color:#ffc2c8}
+.reduced *{animation:none !important; transition:none !important}
+.contrast{--panel:rgba(6,3,12,.96); --line:rgba(255,255,255,.5); --dim:#d8d4e4}
+.contrast .btn{background:rgba(255,255,255,.1)}
+.center{text-align:center}
+.mt{margin-top:14px}
+.pill{display:inline-block; padding:2px 8px; border-radius:99px; font-family:'Roboto Mono'; font-size:.64rem;
+  border:1px solid rgba(124,255,107,.3); color:var(--green); letter-spacing:.08em}
+::-webkit-scrollbar{height:8px; width:8px}
+::-webkit-scrollbar-thumb{background:rgba(124,255,107,.28); border-radius:99px}
+::-webkit-scrollbar-track{background:transparent}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone@7.24.7/babel.min.js"></script>
+
+<script type="text/babel" data-presets="react">
+/* =====================================================================
+   UMBRAL · Protocolo E-07 — prototipo jugable
+   React 18 + JSX (Babel standalone). Sin base de datos: localStorage.
+   ===================================================================== */
+
+const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+/* ---------------------------------------------------------------------
+   1. DATOS DEL UNIVERSO
+   --------------------------------------------------------------------- */
+
+const CHARS = {
+  nara:   { name: 'Nara Solís',        role: 'Enlace UMBRAL-03', ini: 'N', cls: '' },
+  cora:   { name: 'CORA',              role: 'IA de la base',    ini: 'C', cls: 'cora' },
+  barcia: { name: 'Cmdte. Barcia',     role: 'Operaciones VELA', ini: 'B', cls: 'ik' },
+  alba:   { name: 'Alba Ferrán',       role: 'Mantenimiento',    ini: 'A', cls: 'alba' },
+  nodo:   { name: 'Nodo Cero',         role: 'Señal no identificada', ini: '∅', cls: 'nodo' },
+  sys:    { name: 'Registro',          role: 'Sistema',          ini: '·', cls: 'cora' }
+};
+
+const FRAGMENTS = [
+  { id: 'marea',      name: 'La marea verde',        ep: 'e1', where: 'Episodio 1 · acto I',  text: 'El agua subió tres kilómetros y nadie dio la alarma. El verde no era luz: era una forma de recordar en voz alta.' },
+  { id: 'gaviotas',   name: 'El silencio de las gaviotas', ep: 'e1', where: 'Episodio 1 · acto I', text: 'Ese día las gaviotas se callaron todas a la vez. Nara lo entendió como una señal. Nadie más lo notó.' },
+  { id: 'radio',      name: 'La voz en la radio',    ep: 'e2', where: 'Episodio 2 · acto I',  text: 'Frecuencia 88.3. Alba dijo «no la escuches». Nara la escuchó igual, y la voz sonó como la suya de mayor.' },
+  { id: 'pasillo',    name: 'El pasillo que se repite', ep: 'e2', where: 'Episodio 2 · acto II', text: 'Cincuenta y dos pasos hasta la puerta. A la tercera vuelta, cincuenta y uno. El Nodo se estaba comiendo un paso por cada intento.' },
+  { id: 'nombre',     name: 'El nombre tachado',     ep: 'e2', where: 'Episodio 2 · acto III', text: 'En el archivo de personal, el nombre de la madre de Nara estaba tachado con una línea firme. Debajo, la misma letra: E-07.' },
+  { id: 'puerta',     name: 'La puerta sin bisagras', ep: 'e3', where: 'Episodio 3 · acto I', text: 'La puerta no tenía bisagras ni marco. Se abría hacia dentro del recuerdo, y dentro del recuerdo había otra puerta.' },
+  { id: 'madre',      name: 'La conversación con la madre', ep: 'e3', where: 'Episodio 3 · acto II', text: '«Si alguna vez te dicen que borrar duele menos, pregúntales a quién le duele».' },
+  { id: 'e07',        name: 'El expediente E-07',    ep: 'e3', where: 'Episodio 3 · acto III', text: 'Sustitución de memoria colectiva por una versión estable. Aprobado. Firmado por Barcia. Sin fecha.' },
+  { id: 'faro',       name: 'La luz del faro',       ep: 'e4', where: 'Episodio 4 · acto I',  text: 'El faro llevaba doce años apagado. Esa noche giró, y en cada vuelta dibujaba la misma palabra sobre la niebla.' },
+  { id: 'kessler',    name: 'El nombre de la base',  ep: 'e4', where: 'Episodio 4 · acto II', text: 'Base Kessler. Kessler era el apellido de la primera enlace. La primera que no volvió.' },
+  { id: 'eco_nara',   name: 'El eco de Nara',        ep: 'e4', where: 'Episodio 4 · acto III', text: 'Dentro del Nodo había una Nara que no había decidido nada. Sonreía. Dijo: «así se siente no elegir».' },
+  { id: 'umbral_cero', name: 'Umbral Cero',          ep: 'e4', where: 'Episodio 4 · acto III', text: 'El primer Nodo no vino del mar. Se abrió la noche en que alguien deseó olvidar de verdad.' }
+];
+
+const EPISODES = [
+  {
+    id: 'e1', n: 1, title: 'La marea verde', par: 140,
+    tag: 'Argente · 04:07', blurb: 'Primera salida de Nara. VELA mide, CORA calla y el mar ha dejado de ser mar.',
+    nodes: [
+      {
+        id: 'e1-1', act: 'I', scene: 'Base Kessler · sala de enlace · 04:12', speaker: 'cora',
+        text: 'Enlace Solís, la unidad responde. Sincronía inicial: 62. La marea ha entrado tres kilómetros tierra adentro y brilla.',
+        options: [
+          { label: 'Respirar y esperar la orden de Barcia.', sync: 12, stab: 0, pct: 34, best: true,
+            reply: 'Buena disciplina, Solís. Mantén ese pulso y no tendremos que hablar de esto mañana.', who: 'barcia' },
+          { label: 'Preguntar a CORA qué es exactamente un Nodo.', sync: 6, stab: 0, pct: 41,
+            reply: 'Definición disponible después de la intervención. Antes no.', who: 'cora' },
+          { label: 'Mirar el Nodo sin permiso.', sync: 26, stab: -1, pct: 25, frag: 'marea',
+            reply: 'No. No mires. —Demasiado tarde: el Nodo ya conocía su cara.', who: 'barcia' }
+        ]
+      },
+      {
+        id: 'e1-2', act: 'I', scene: 'Base Kessler · enlace activo', speaker: 'barcia',
+        text: 'No mires la luz. Mira el horizonte y dime qué ves.',
+        options: [
+          { label: '«Veo la ciudad. Sigo aquí.»', sync: 14, stab: 0, pct: 44, best: true,
+            reply: 'Eso es. La ciudad está donde tú la dejes. No la sueltes.', who: 'barcia' },
+          { label: '«Veo el faro apagado.»', sync: 18, stab: 0, pct: 31,
+            reply: 'El faro lleva doce años apagado. Que lo veas encendido es un problema. Anotado.', who: 'barcia' },
+          { label: '«No veo nada. Solo verde.»', sync: 22, stab: -1, pct: 25, frag: 'gaviotas',
+            reply: 'Las gaviotas se han callado todas a la vez. Nara, ¿desde cuándo no oyes gaviotas?', who: 'alba' }
+        ]
+      },
+      {
+        id: 'e1-3', act: 'II', scene: 'Ría de Argente · 04:19', speaker: 'cora',
+        text: 'El Nodo se desplaza hacia la ría. Impacto estimado en noventa segundos sobre zona habitada.',
+        options: [
+          { label: 'Interceptar con UMBRAL-03 sola.', sync: 22, stab: -1, pct: 38, best: true,
+            reply: 'Intercepción aceptada. Nara, no me hagas firmar otro parte de daños.', who: 'barcia' },
+          { label: 'Pedir cobertura de Alba antes de entrar.', sync: 16, stab: 0, pct: 42,
+            reply: 'Cobertura enlazada. Si te pierdes dentro, te llamo por la 88.3.', who: 'alba' },
+          { label: 'Esperar en el borde del agua.', sync: 4, stab: 1, pct: 20,
+            reply: 'El Nodo toca tierra. No hay bajas. Tampoco hay avance.', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e1-4', act: 'II', scene: 'Enlace profundo · dentro del Nodo', speaker: 'alba',
+        text: 'Nara, si entras ahora te va a devolver algo. No lo escuches.',
+        options: [
+          { label: 'Preguntar qué va a devolverme.', sync: 14, stab: 0, pct: 43, best: true,
+            reply: 'Un recuerdo que no es tuyo. O que sí. Ese es el problema.', who: 'alba' },
+          { label: 'Entrar sin escuchar.', sync: 24, stab: -1, pct: 32,
+            reply: 'Entrando. Sincronía inestable. Nara, hay voces ahí dentro y una de ellas te conoce.', who: 'cora' },
+          { label: 'Marcar la frecuencia del núcleo y no entrar.', sync: 34, stab: 0, pct: 25, req: ['frag:marea'],
+            reply: 'Frecuencia registrada. Coincide con un expediente cerrado. Nara, ¿de dónde has sacado esto?', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e1-5', act: 'III', scene: 'Dentro del Nodo · sin tiempo', speaker: 'nodo',
+        text: 'Nara. Nara. Nara. Como tu madre te llamaba.',
+        options: [
+          { label: 'No responder.', sync: 16, stab: 1, pct: 52, best: true,
+            reply: 'Silencio sostenido. La voz se cansó antes que tú. Bien.', who: 'cora' },
+          { label: '«¿Quién eres?»', sync: 20, stab: -1, pct: 32,
+            reply: 'Algo que recuerda por ti. Algo que ya no tiene que esforzarse.', who: 'nodo' },
+          { label: 'Cortar el enlace.', sync: -12, stab: 0, pct: 16,
+            reply: 'Enlace roto por el piloto. La unidad vuelve sola. Nara, no vuelvas a hacer eso.', who: 'barcia' }
+        ]
+      },
+      {
+        id: 'e1-6', act: 'III', scene: 'Base Kessler · amanecer', speaker: 'cora',
+        text: 'Nodo contenido. La marea retrocede. Nara, tu sincronía se mantiene. Es la primera vez que alguien la mantiene.',
+        options: [
+          { label: 'Volver en silencio.', sync: 10, stab: 0, pct: 30 },
+          { label: 'Pedir a CORA el registro completo del enlace.', sync: 18, stab: 0, pct: 38, best: true, flag: 'archive',
+            reply: 'Registro entregado con tres fragmentos ocultos. No preguntes por qué están ocultos.', who: 'cora' },
+          { label: 'Preguntar por la voz.', sync: 22, stab: -1, pct: 32, flag: 'asked_voice',
+            reply: 'La voz no está en el registro. En el registro estás tú diciéndola.', who: 'cora' }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: 'e2', n: 2, title: 'Sala de ecos', par: 265,
+    tag: 'Base Kessler · 21:40', blurb: 'Los Nodos devuelven lo que la gente quiso olvidar. Alguien en la base ya lo sabía.',
+    nodes: [
+      {
+        id: 'e2-1', act: 'I', scene: 'Comedor de la base · 21:40', speaker: 'alba',
+        text: 'Lo que oíste ayer en la 88.3 no lo emite ninguna emisora de Asturias. Y esa frecuencia lleva doce años muerta.',
+        options: [
+          { label: 'Preguntar qué se emitió por última vez.', sync: 15, stab: 0, pct: 40, best: true,
+            reply: 'Un mensaje de emergencia. Lo grabó mi madre. No sé para quién era.', who: 'alba' },
+          { label: 'Encender la radio allí mismo.', sync: 25, stab: -1, pct: 33, frag: 'radio',
+            reply: '«…si alguien escucha esto, la base no es lo que parece». La voz era de Nara, pero mayor.', who: 'cora' },
+          { label: 'No tocar la radio.', sync: 6, stab: 1, pct: 27,
+            reply: 'Bien. Hay cosas que se escuchan una sola vez en la vida, y ese no es el momento.', who: 'alba' }
+        ]
+      },
+      {
+        id: 'e2-2', act: 'I', scene: 'Pasillo B · nivel -3', speaker: 'cora',
+        text: 'Nara, has pasado por esta puerta tres veces. El pasillo mide cincuenta y dos pasos. Estás midiendo cincuenta y uno.',
+        options: [
+          { label: 'Contar los pasos en voz alta.', sync: 20, stab: 0, pct: 36, best: true, frag: 'pasillo',
+            reply: 'Cincuenta y uno, cincuenta, cuarenta y nueve. Nara, deja de contar. Estás alimentando la brecha.', who: 'cora' },
+          { label: 'Correr.', sync: 14, stab: -1, pct: 42,
+            reply: 'Velocidad registrada. El pasillo también acelera. Es una mala idea, pero es una idea.', who: 'cora' },
+          { label: 'Sentarse y esperar.', sync: 8, stab: 0, pct: 22,
+            reply: 'Espera de once minutos. El pasillo no se cansó. Tú tampoco.', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e2-3', act: 'II', scene: 'Archivo · nivel -5', speaker: 'barcia',
+        text: 'Ese archivo no existe, Solís. Y si existe, no lo has visto. ¿Entendido?',
+        options: [
+          { label: '«Entendido, comandante.»', sync: 8, stab: 1, pct: 30,
+            reply: 'Bien. A veces proteger a alguien consiste en que no sepa demasiado.', who: 'barcia' },
+          { label: 'Abrir el cajón mientras se gira.', sync: 28, stab: -1, pct: 44, best: true, flag: 'saw_file',
+            reply: 'Nara, te he visto. No voy a detenerte. Voy a pedirte que, cuando lo leas, no me odies.', who: 'barcia' },
+          { label: 'Grabar la conversación con CORA.', sync: 18, stab: 0, pct: 26, flag: 'recorded',
+            reply: 'Grabación activa. Te recuerdo que CORA lo oye todo, incluido esto.', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e2-4', act: 'II', scene: 'Registro de personal', speaker: 'cora',
+        text: 'Advertencia: este documento está clasificado. Su lectura queda registrada a nombre de la enlace Solís.',
+        options: [
+          { label: 'Leer igualmente.', sync: 26, stab: -1, pct: 48, best: true, frag: 'nombre',
+            reply: 'Nombre tachado. Debajo, una segunda firma: E-07. Nara, ¿quieres seguir leyendo?', who: 'cora' },
+          { label: 'Cerrarlo y buscar a Alba.', sync: 18, stab: 0, pct: 34,
+            reply: 'Alba no está en su turno. Alba no está en la base. Hace seis horas que no está.', who: 'cora' },
+          { label: 'Preguntar directamente a CORA qué es E-07.', sync: 30, stab: -1, pct: 18, flag: 'e07_hint',
+            reply: 'E-07 es una directiva. No tengo permiso para definirla. Tengo permiso para negarla.', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e2-5', act: 'III', scene: 'Hangar · 23:58', speaker: 'alba',
+        text: 'Me han reasignado a Vigo. Salgo a las doce. Nara, si me preguntas algo ahora, te lo voy a contestar.',
+        options: [
+          { label: '«¿Qué es el Protocolo E-07?»', sync: 28, stab: 0, pct: 40, best: true, flag: 'e07_known',
+            reply: 'Es un plan para reescribir la memoria de la ciudad. Y lo firma Barcia. Ahora ya lo sabes.', who: 'alba' },
+          { label: '«¿Por qué te vas justo ahora?»', sync: 18, stab: 0, pct: 34,
+            reply: 'Porque me han ofrecido irme. Y porque tengo miedo de lo que van a pedirte a ti.', who: 'alba' },
+          { label: 'No preguntar nada.', sync: 10, stab: 1, pct: 26,
+            reply: 'Vale. Entonces no me despido. En Vigo hay buen café, dicen.', who: 'alba' }
+        ]
+      },
+      {
+        id: 'e2-6', act: 'III', scene: 'Faro de Argente · 00:04', speaker: 'nodo',
+        text: 'Un paso menos cada noche. Un recuerdo menos por persona. Nadie lo notará: eso es lo bueno de perder.',
+        options: [
+          { label: 'Contestarle solo para ganar tiempo.', sync: 24, stab: -1, pct: 36,
+            reply: 'Te contestó. Y al contestar le diste una voz nueva. Cuidado, Nara.', who: 'cora' },
+          { label: 'Grabar el mensaje y cerrar el enlace.', sync: 26, stab: 0, pct: 44, best: true, flag: 'evidence',
+            reply: 'Grabación guardada fuera del registro oficial. Nara, esto es insubordinación. Bien.', who: 'cora' },
+          { label: 'Apagar el faro.', sync: 14, stab: 0, pct: 20,
+            reply: 'El faro ya estaba apagado. La luz que has apagado era otra.', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e2-7', act: 'III', scene: 'Camarote · 01:30', speaker: 'barcia',
+        text: 'Mañana te pediré algo que no vas a querer hacer. Quiero que sepas que yo también lo he pensado mucho.',
+        options: [
+          { label: '«¿Me lo estás pidiendo a mí o a la unidad?»', sync: 24, stab: 0, pct: 42, best: true,
+            reply: 'A las dos. Y esa es la parte que me quita el sueño.', who: 'barcia' },
+          { label: 'Prometer que lo haré.', sync: 12, stab: 1, pct: 33,
+            reply: 'No prometas nada. Es de mala educación prometer antes de saber qué es.', who: 'barcia' },
+          { label: 'Salir sin contestar.', sync: 8, stab: 0, pct: 25,
+            reply: 'La puerta se cerró. Al otro lado, Barcia no dijo nada durante once minutos.', who: 'cora' }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: 'e3', n: 3, title: 'El pulso de la ría', par: 240,
+    tag: 'Argente · 03:20', blurb: 'La ciudad se divide. Alba está fuera, Barcia dentro, y el Nodo tiene la cara de alguien.',
+    nodes: [
+      {
+        id: 'e3-1', act: 'I', scene: 'Casa de Nara · 03:20', speaker: 'cora',
+        text: 'Nara, hay una puerta en tu habitación que no estaba ayer. No está en los planos. No está en tu memoria.',
+        options: [
+          { label: 'Abrirla.', sync: 26, stab: -1, pct: 45, best: true, frag: 'puerta',
+            reply: 'La puerta se abrió hacia dentro del recuerdo. Dentro había otra puerta.', who: 'cora' },
+          { label: 'Fotografiarla y salir de casa.', sync: 20, stab: 0, pct: 33,
+            reply: 'Fotografía tomada. En la foto la puerta no aparece. En la foto hay una pared.', who: 'cora' },
+          { label: 'Pintar la puerta de blanco.', sync: 12, stab: 0, pct: 22,
+            reply: 'La pintura seca. La puerta sigue ahí. Alguien ha escrito «gracias» con el dedo.', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e3-2', act: 'I', scene: 'Dentro del recuerdo', speaker: 'nara',
+        text: '—Mamá. Sé que no eres ella. Aun así voy a hablarte, porque necesito oír tu voz una vez más.',
+        options: [
+          { label: 'Dejarla hablar.', sync: 22, stab: 0, pct: 40, best: true, frag: 'madre',
+            reply: '«Si alguna vez te dicen que borrar duele menos, pregúntales a quién le duele.»', who: 'nodo' },
+          { label: 'Grabarlo todo.', sync: 26, stab: -1, pct: 36, flag: 'mother_tape',
+            reply: 'Grabación completa. Nara, esto vale más que cualquier informe. Guárdalo.', who: 'cora' },
+          { label: 'Cerrar los ojos hasta que pare.', sync: 10, stab: 1, pct: 24,
+            reply: 'Cuando los abriste, la casa era la casa. La puerta, una pared.', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e3-3', act: 'II', scene: 'Base Kessler · sala de mando', speaker: 'barcia',
+        text: 'La ciudad va a votar esta noche si quiere olvidar. Nosotros vamos a ejecutar el resultado. Así funciona.',
+        options: [
+          { label: '«¿Y si votan que no?»', sync: 24, stab: 0, pct: 42, best: true,
+            reply: 'Entonces repetimos la votación. Solís, esto no es una pregunta: es un calendario.', who: 'barcia' },
+          { label: 'Mostrarle la grabación del Nodo.', sync: 32, stab: -1, pct: 34, req: ['flag:evidence'], flag: 'confronted',
+            reply: 'Dónde la has conseguido. —No importa. Ya la has oído todo el mundo, ¿verdad, CORA?', who: 'barcia' },
+          { label: 'Pedir el expediente E-07 por escrito.', sync: 28, stab: 0, pct: 24, req: ['flag:e07_known'], frag: 'e07',
+            reply: 'Expediente entregado. Aprobado. Sin fecha. La firma es mía y no recuerdo haberla puesto.', who: 'barcia' }
+        ]
+      },
+      {
+        id: 'e3-4', act: 'II', scene: 'Ría · marea alta', speaker: 'cora',
+        text: 'El Nodo ha adoptado la forma de tu madre. Nara, es una copia. Puedo cerrarlo, pero necesito tu autorización.',
+        options: [
+          { label: 'Autorizar el cierre.', sync: 20, stab: -1, pct: 38, best: true,
+            reply: 'Cerrado. La ría se calmó. Nara, no me des las gracias; has hecho lo que había que hacer.', who: 'cora' },
+          { label: 'Pedir cinco minutos más.', sync: 30, stab: -2, pct: 34, flag: 'five_minutes',
+            reply: 'Cinco minutos concedidos. Nara, estás hablando con la marea. La marea también te está hablando.', who: 'cora' },
+          { label: 'Darle la unidad y salir del enlace.', sync: 12, stab: 0, pct: 28,
+            reply: 'Unidad en automático. El Nodo se cerró sin ti. No recuerdas cómo.', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e3-5', act: 'III', scene: 'Plaza del Ayuntamiento', speaker: 'alba',
+        text: 'Vuelvo de Vigo. He tardado seis horas en un trayecto de dos. La ciudad entera está dando vueltas a la misma manzana.',
+        options: [
+          { label: 'Contarle todo lo del E-07.', sync: 26, stab: 0, pct: 44, best: true, flag: 'told_alba',
+            reply: 'Entonces tenemos dos días. Y un faro que hace doce años que no funciona.', who: 'alba' },
+          { label: 'Pedirle que se quede al margen.', sync: 14, stab: 1, pct: 32,
+            reply: 'No. Ya me quedé al margen una vez y acabé en Vigo. Esta vez me quedo.', who: 'alba' },
+          { label: 'Preguntarle por su madre.', sync: 22, stab: -1, pct: 24, flag: 'alba_mother',
+            reply: 'Mi madre firmó el primer E-07. Y luego se olvidó de que lo había firmado.', who: 'alba' }
+        ]
+      },
+      {
+        id: 'e3-6', act: 'III', scene: 'Faro de Argente · 05:00', speaker: 'nodo',
+        text: 'Mañana eliges. Y elijas lo que elijas, alguien recibirá el recuerdo de haberlo elegido.',
+        options: [
+          { label: '«Entonces que sea un recuerdo mío.»', sync: 30, stab: 0, pct: 48, best: true, flag: 'own_memory',
+            reply: 'Aceptado. El Nodo no ha dicho nada más en toda la noche. Nara, ¿qué le has dado?', who: 'cora' },
+          { label: 'Apagar la unidad y dormir.', sync: 10, stab: 1, pct: 30,
+            reply: 'Unidad en reposo. Has dormido seis horas seguidas. Hacía meses que no.', who: 'cora' },
+          { label: 'Grabar un mensaje para mañana.', sync: 20, stab: 0, pct: 22, flag: 'message',
+            reply: 'Mensaje guardado en la 88.3. El único sitio donde nadie lo va a buscar.', who: 'cora' }
+        ]
+      }
+    ]
+  },
+
+  {
+    id: 'e4', n: 4, title: 'Protocolo E-07', par: 250,
+    tag: 'Argente · última marea', blurb: 'Doce fragmentos, una fecha en blanco y una decisión que no se puede deshacer.',
+    nodes: [
+      {
+        id: 'e4-1', act: 'I', scene: 'Base Kessler · 02:00', speaker: 'cora',
+        text: 'Protocolo E-07 activo en cuarenta minutos. Nara, tu enlace es obligatorio. Sin ti, el faro no gira.',
+        options: [
+          { label: 'Preguntar qué pasa si digo que no.', sync: 20, stab: 0, pct: 40,
+            reply: 'Que la sustitución se hace igual, pero sin nadie que la recuerde. No recomiendo la opción.', who: 'cora' },
+          { label: 'Aceptar el enlace.', sync: 24, stab: 0, pct: 36, best: true,
+            reply: 'Enlace aceptado. Sincronía 71. Nara, la unidad te obedece. Eso es más raro de lo que crees.', who: 'cora' },
+          { label: 'Subir al faro antes de que empiece.', sync: 32, stab: -1, pct: 24, frag: 'faro',
+            reply: 'El faro está girando desde antes. Nara, alguien lo encendió hace doce años y nunca lo apagó.', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e4-2', act: 'I', scene: 'Sala de mando · 02:18', speaker: 'barcia',
+        text: 'Vas a hacerlo. No porque yo te lo pida, sino porque eres la única que va a recordar que lo hizo.',
+        options: [
+          { label: '«¿Y tú qué vas a recordar?»', sync: 28, stab: 0, pct: 42, best: true, flag: 'asked_barcia',
+            reply: 'Nada. Es lo que he pedido a cambio. Alguien tenía que firmar y olvidarlo.', who: 'barcia' },
+          { label: 'Enseñarle la firma del expediente.', sync: 34, stab: -1, pct: 30, req: ['frag:e07'],
+            reply: 'Esa firma es mía y no la he puesto. Nara, si esto es verdad, no recuerdo haberlo hecho.', who: 'barcia' },
+          { label: 'Aceptar en silencio.', sync: 16, stab: 1, pct: 28,
+            reply: 'Gracias. Ahora vuelve a tu puesto. Y no mires atrás cuando suene el faro.', who: 'barcia' }
+        ]
+      },
+      {
+        id: 'e4-3', act: 'II', scene: 'Archivo · nivel -6', speaker: 'cora',
+        text: 'Base Kessler. Kessler era el apellido de la primera enlace. La primera que no volvió.',
+        options: [
+          { label: 'Buscar su expediente.', sync: 26, stab: 0, pct: 44, best: true, frag: 'kessler',
+            reply: 'Expediente incompleto. Falta una foto, una fecha y una causa. Todo apunta al mismo Nodo.', who: 'cora' },
+          { label: 'Seguir el rastro del nombre Umbral Cero.', sync: 34, stab: -1, pct: 24, req: ['frag:umbral_cero'], frag: 'eco_nara',
+            reply: 'Encontrado en el arranque de CORA. Nara, la unidad lleva doce años esperando esta consulta.', who: 'cora' },
+          { label: 'Preguntarle a CORA si la conoció.', sync: 22, stab: 0, pct: 32, frag: 'umbral_cero',
+            reply: 'Fui instalada tres días después. Su voz está en mi arranque. Su nombre no: su nombre era Umbral Cero.', who: 'cora' },
+          { label: 'Dejarlo. No hay tiempo.', sync: 10, stab: 1, pct: 24,
+            reply: 'El archivo se cierra. La carpeta de Kessler se ha abierto sola otra vez.', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e4-4', act: 'II', scene: 'Dentro del Nodo Cero', speaker: 'nodo',
+        text: 'Puedes quedarte aquí. Aquí no hay que decidir. Aquí nadie te pide que seas valiente.',
+        options: [
+          { label: 'Mirar a los ojos al eco de Nara.', sync: 30, stab: -1, pct: 46, best: true, frag: 'eco_nara',
+            reply: 'El eco sonríe. «Así se siente no elegir.» Nara, no le devuelvas la sonrisa.', who: 'cora' },
+          { label: 'Destruir el eco.', sync: 22, stab: 0, pct: 32, flag: 'killed_echo',
+            reply: 'Eco eliminado. La sincronía ha bajado doce puntos. Nara, has destruido algo y algo lo ha notado.', who: 'cora' },
+          { label: 'Hablar con el eco hasta el final.', sync: 36, stab: -2, pct: 22, req: ['frag:umbral_cero'],
+            reply: 'El eco te dio su nombre. Umbral Cero. Y con el nombre, la puerta.', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e4-5', act: 'III', scene: 'Nodo Cero · núcleo', speaker: 'cora',
+        text: 'Nara, el Nodo está abierto. Puedo cerrarlo contigo dentro o contigo fuera. Elige tú: yo no puedo.',
+        options: [
+          { label: 'Cerrar el Nodo desde dentro.', sync: 40, stab: -2, pct: 40, flag: 'ending_inside',
+            reply: 'Cerrando. Nara, si esto funciona, no vas a recordar que lo hiciste. Yo sí.', who: 'cora' },
+          { label: 'Salir y dejar que la ciudad elija.', sync: 24, stab: 0, pct: 36, flag: 'ending_out',
+            reply: 'Saliendo. El Nodo queda abierto doce horas. La ciudad decidirá sin ti.', who: 'cora' },
+          { label: 'Usar el nombre. «Umbral Cero.»', sync: 50, stab: 0, pct: 24, req: ['frag:umbral_cero', 'frag:eco_nara'], flag: 'ending_name',
+            reply: 'El Nodo ha reconocido su nombre. Nara, cuidado: los nombres abren más de lo que cierran.', who: 'cora' }
+        ]
+      },
+      {
+        id: 'e4-6', act: 'III', scene: 'Argente · amanecer', speaker: 'alba',
+        text: 'Nara. Se ha parado. Todo se ha parado. Dime algo, por favor, dime que está amaneciendo y que eres tú.',
+        options: [
+          { label: '«Soy yo. Está amaneciendo.»', sync: 30, stab: 0, pct: 50, best: true, flag: 'returns',
+            reply: 'Entonces ha merecido la pena. Ven a desayunar, que te he hecho café de Vigo.', who: 'alba' },
+          { label: 'Guardar los doce fragmentos.', sync: 26, stab: 0, pct: 30, req: ['frag:faro'],
+            reply: 'Los fragmentos quedan archivados. Nara, alguien escribió «gracias» en el último.', who: 'cora' },
+          { label: 'No contestar.', sync: 12, stab: -1, pct: 20, flag: 'silence',
+            reply: 'Silencio. Alba se quedó en la plaza hasta las nueve. No volvió a llamar.', who: 'cora' }
+        ]
+      }
+    ]
+  }
+];
+
+/* ---------------------------------------------------------------------
+   2. TIENDA, LOGROS Y RANKING SEMILLA
+   --------------------------------------------------------------------- */
+
+const SHOP = [
+  { id: 'stabilizer', icon: '⛨', name: 'Estabilizador', max: 3, price: [140, 240, 380],
+    desc: '+1 pip de Estabilidad al empezar cada episodio. Se acumula con los niveles.' },
+  { id: 'analyzer',   icon: '⌖', name: 'Analizador de ecos', max: 3, price: [160, 260, 400],
+    desc: '+25 % de Sincronía en las decisiones que CORA marca como correctas.' },
+  { id: 'echo',       icon: '◎', name: 'Módulo de eco', max: 1, price: [320],
+    desc: 'Marca con un punto las opciones que CORA considera seguras. Decidir a ciegas tiene su precio.' },
+  { id: 'shield',     icon: '✥', name: 'Escudo sináptico', max: 1, price: [460],
+    desc: 'Absorbe el primer aborto de la partida y devuelve la Estabilidad al máximo.' },
+  { id: 'memory',     icon: '⊞', name: 'Memoria de CORA', max: 3, price: [180, 300, 460],
+    desc: '+15 % de Calibración al cerrar un episodio y guarda el resumen de decisiones.' }
+];
+
+const ACHIEVEMENTS = [
+  { id: 'first',    icon: '▸', name: 'Primer enlace',      desc: 'Completa tu primera decisión.' },
+  { id: 'ep1',      icon: '◈', name: 'La marea verde',     desc: 'Cierra el episodio 1.' },
+  { id: 'ep4',      icon: '★', name: 'Protocolo E-07',     desc: 'Cierra el episodio 4.' },
+  { id: 'rankS',    icon: 'S', name: 'Sincronía perfecta', desc: 'Consigue un rango S en cualquier episodio.' },
+  { id: 'frag6',    icon: '◇', name: 'Medio expediente',   desc: 'Reúne 6 Fragmentos.' },
+  { id: 'frag12',   icon: '◆', name: 'Expediente completo', desc: 'Reúne los 12 Fragmentos.' },
+  { id: 'cal500',   icon: '¤', name: 'Calibrado',          desc: 'Acumula 500 de Calibración.' },
+  { id: 'synth1k',  icon: '≈', name: 'Mil de sincronía',   desc: 'Acumula 1.000 de Sincronía.' },
+  { id: 'allEps',   icon: '⌘', name: 'Campaña completa',   desc: 'Termina los cuatro episodios al menos una vez.' },
+  { id: 'perfect',  icon: '✧', name: 'Sin un rasguño',     desc: 'Cierra un episodio sin perder Estabilidad.' },
+  { id: 'endingC',  icon: '∅', name: 'Final verdadero',    desc: 'Cierra el episodio 4 con los Fragmentos Umbral Cero y Eco de Nara.' },
+  { id: 'shop5',    icon: '⚙', name: 'Ingeniera de enlace', desc: 'Compra 5 niveles de mejoras.' }
+];
+
+const RANK_SEED = [
+  ['Mika-13', 4820], ['Rei_0', 4415], ['Sol-Osorio', 3980], ['T.Kaneda', 3610],
+  ['Aya.B', 3380], ['nodo_cero', 3140], ['Enlace04', 2895], ['Kaworu99', 2670],
+  ['hielo', 2410], ['Ara.Costa', 2255], ['Nara_Fan', 2080], ['Barcia', 1940],
+  ['Llanes', 1760], ['e07', 1620], ['Vega', 1495], ['Astur-23', 1380],
+  ['CORA', 1240], ['sin_luz', 1110], ['Marea', 980], ['Kessler', 870],
+  ['faro_off', 720], ['Alba.F', 610], ['Bruma', 520], ['anon_88', 340]
+].map(function (r, i) { return { pos: i + 1, alias: r[0], sync: r[1] }; });
+
+/* ---------------------------------------------------------------------
+   3. ALMACENAMIENTO LOCAL (sustituye a Firestore en este prototipo)
+   --------------------------------------------------------------------- */
+
+const SAVE_KEY = 'umbral.save.v1';
+
+function defaultSave() {
+  return {
+    version: 1,
+    profile: { alias: 'Enlace-07', avatar: 'N', guest: false, email: null, created: Date.now() },
+    settings: {
+      music: 55, sfx: 70, textSpeed: 45, reduceMotion: false, highContrast: false,
+      scale: 100, confirmChoices: true, showCost: true, lang: 'es'
+    },
+    progress: {
+      sync: 0, calibration: 300, fragments: [], achievements: [], endings: [],
+      bestRanks: {}, episodesDone: [], decisions: 0, correct: 0, perfectEpisodes: [],
+      shop: {}, playtime: 0, runs: 0
+    },
+    run: null,
+    lastResult: null,
+    startedEpisodes: []
+  };
+}
+
+// La opción recomendada de cada nodo es la de mayor peso: 20 puntos de
+// Sincronía, más la recompensa de fragmento si la tiene. Así el analizador
+// de ecos funciona sin marcar las opciones a mano en el guion.
+function optionWeight(opt) { return (opt.sync || 0) + (opt.frag ? 25 : 0); }
+
+function bestOptionIndex(node, save, run) {
+  let best = 0;
+  node.options.forEach(function (opt, i) {
+    // La pista nunca señala una opción que el jugador no puede elegir todavía.
+    if (save && run && !optionAvailable(opt, save, run)) return;
+    if (save && run && !optionAvailable(node.options[best], save, run)) { best = i; return; }
+    if (optionWeight(opt) > optionWeight(node.options[best])) best = i;
+  });
+  return best;
+}
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return defaultSave();
+    const parsed = JSON.parse(raw);
+    const base = defaultSave();
+    return {
+      ...base, ...parsed,
+      profile: { ...base.profile, ...(parsed.profile || {}) },
+      settings: { ...base.settings, ...(parsed.settings || {}) },
+      progress: { ...base.progress, ...(parsed.progress || {}) }
+    };
+  } catch (err) {
+    console.warn('Guardado corrupto, se reinicia.', err);
+    return defaultSave();
+  }
+}
+
+function persist(save) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
+  catch (err) { console.warn('No se pudo guardar', err); }
+}
+
+/* ---------------------------------------------------------------------
+   4. MOTOR DE REGLAS
+   --------------------------------------------------------------------- */
+
+function shopLevel(save, itemId) {
+  return save.progress.shop[itemId] || 0;
+}
+
+function maxStability(save) {
+  return 3 + shopLevel(save, 'stabilizer');
+}
+
+function hasFragment(save, id) { return save.progress.fragments.indexOf(id) !== -1; }
+function hasFlag(run, flag) { return !!run && run.flags.indexOf(flag) !== -1; }
+
+function optionAvailable(opt, save, run) {
+  if (!opt.req) return true;
+  return opt.req.every(function (r) {
+    const parts = r.split(':');
+    if (parts[0] === 'frag') return hasFragment(save, parts[1]);
+    if (parts[0] === 'flag') return hasFlag(run, parts[1]);
+    return true;
+  });
+}
+
+function requirementLabel(opt) {
+  if (!opt.req) return '';
+  return opt.req.map(function (r) {
+    const parts = r.split(':');
+    if (parts[0] === 'frag') {
+      const f = FRAGMENTS.filter(function (x) { return x.id === parts[1]; })[0];
+      return 'Fragmento: ' + (f ? f.name : parts[1]);
+    }
+    return 'Ruta previa';
+  }).join(' · ');
+}
+
+function rankFor(gain, par) {
+  const ratio = gain / par;
+  if (ratio >= 1) return 'S';
+  if (ratio >= 0.8) return 'A';
+  if (ratio >= 0.6) return 'B';
+  if (ratio >= 0.4) return 'C';
+  return 'D';
+}
+
+const CALIBRATION_BY_RANK = { S: 500, A: 350, B: 220, C: 120, D: 60 };
+
+function calibrationFor(rank, save) {
+  const base = CALIBRATION_BY_RANK[rank] || 60;
+  const bonus = 1 + shopLevel(save, 'memory') * 0.15;
+  return Math.round(base * bonus);
+}
+
+function startRun(save, episodeId) {
+  const episode = EPISODES.filter(function (e) { return e.id === episodeId; })[0];
+  return {
+    episodeId: episodeId,
+    nodeIndex: 0,
+    sync: 0,
+    stability: maxStability(save),
+    flags: [],
+    fragments: [],
+    history: [],
+    lastReply: null,
+    startedAt: Date.now(),
+    nodesTotal: episode.nodes.length
+  };
+}
+
+function applyOption(save, run, node, opt) {
+  const analyzer = shopLevel(save, 'analyzer');
+  const isBest = node.options[bestOptionIndex(node, save, run)] === opt;
+  const boost = isBest ? 1 + analyzer * 0.25 : 1;
+  const syncGain = Math.round(opt.sync * boost);
+
+  const next = {
+    ...run,
+    sync: run.sync + syncGain,
+    stability: Math.min(maxStability(save), run.stability + (opt.stab || 0)),
+    flags: opt.flag ? run.flags.concat([opt.flag]) : run.flags,
+    fragments: opt.frag && run.fragments.indexOf(opt.frag) === -1
+      ? run.fragments.concat([opt.frag]) : run.fragments,
+    history: run.history.concat([{ node: node.id, label: opt.label, sync: syncGain, pct: opt.pct }]),
+    lastReply: opt.reply ? { who: opt.who || node.speaker, text: opt.reply } : null
+  };
+  return next;
+}
+
+function runOutcome(save, run) {
+  const episode = EPISODES.filter(function (e) { return e.id === run.episodeId; })[0];
+  const aborted = run.stability <= 0;
+  const rank = aborted ? 'X' : rankFor(run.sync, episode.par);
+  const calibration = aborted ? 0 : calibrationFor(rank, save);
+  return { episodeId: episode.id, title: episode.title, n: episode.n, syncGain: run.sync, rank: rank,
+    calibration: calibration, fragments: run.fragments, prevFragments: save.progress.fragments,
+    history: run.history, aborted: aborted, stabilityLeft: run.stability };
+}
+
+function commitResult(save, result) {
+  const next = JSON.parse(JSON.stringify(save));
+  next.progress.sync += Math.max(0, result.syncGain);
+  next.progress.calibration += result.calibration;
+  next.progress.decisions += result.history.length;
+
+  result.history.forEach(function (h) {
+    // Una decisión cuenta como correcta si aportó 20 o más de Sincronía.
+    if (h.sync >= 20) next.progress.correct += 1;
+  });
+
+  if (!result.aborted) {
+    if (result.stabilityLeft >= maxStability(next)) {
+      if (!next.progress.perfectEpisodes) next.progress.perfectEpisodes = [];
+      if (next.progress.perfectEpisodes.indexOf(result.episodeId) === -1) {
+        next.progress.perfectEpisodes.push(result.episodeId);
+      }
+    }
+    const frags = next.progress.fragments;
+    result.fragments.forEach(function (f) { if (frags.indexOf(f) === -1) frags.push(f); });
+
+    const prev = next.progress.bestRanks[result.episodeId];
+    const order = ['D', 'C', 'B', 'A', 'S'];
+    if (!prev || order.indexOf(result.rank) > order.indexOf(prev)) {
+      next.progress.bestRanks[result.episodeId] = result.rank;
+    }
+    if (next.progress.episodesDone.indexOf(result.episodeId) === -1) {
+      next.progress.episodesDone.push(result.episodeId);
+    }
+  }
+
+  next.progress.runs += 1;
+  next.run = null;
+  next.lastResult = result;
+  return next;
+}
+
+/* ---------------------------------------------------------------------
+   5. LOGROS
+   --------------------------------------------------------------------- */
+
+function evaluateAchievements(save) {
+  const p = save.progress;
+  const earned = [
+    ['first', p.decisions > 0],
+    ['ep1', p.episodesDone.indexOf('e1') !== -1],
+    ['ep4', p.episodesDone.indexOf('e4') !== -1],
+    ['rankS', Object.values(p.bestRanks).indexOf('S') !== -1],
+    ['frag6', p.fragments.length >= 6],
+    ['frag12', p.fragments.length >= 12],
+    ['cal500', p.calibration >= 500],
+    ['synth1k', p.sync >= 1000],
+    ['allEps', p.episodesDone.length >= 4],
+    ['perfect', p.episodesDone.length > 0 && Object.values(p.bestRanks).length > 0 && (p.perfectEpisodes || []).length > 0],
+    ['endingC', p.endings.indexOf('C') !== -1],
+    ['shop5', Object.values(p.shop).reduce(function (a, b) { return a + b; }, 0) >= 5]
+  ];
+  const newly = [];
+  earned.forEach(function (pair) {
+    if (pair[1] && p.achievements.indexOf(pair[0]) === -1) newly.push(pair[0]);
+  });
+  if (newly.length) p.achievements = p.achievements.concat(newly);
+  return newly;
+}
+
+/* ---------------------------------------------------------------------
+   6. COMPONENTES DE INTERFAZ COMUNES
+   --------------------------------------------------------------------- */
+
+function Typewriter(props) {
+  const speed = props.speed == null ? 45 : props.speed;
+  const full = props.text || '';
+  const instant = speed >= 95;
+  const [n, setN] = useState(instant ? full.length : 0);
+
+  useEffect(function () { setN(instant ? full.length : 0); }, [full, speed]);
+
+  useEffect(function () {
+    if (n >= full.length) return;
+    // A velocidad 0 el texto tarda unos 40 pasos; a 90, unos 8.
+    const steps = Math.max(1, 40 - Math.round(speed * 0.35));
+    const inc = Math.max(1, Math.ceil(full.length / steps));
+    const t = setTimeout(function () { setN(function (v) { return Math.min(full.length, v + inc); }); }, 22);
+    return function () { clearTimeout(t); };
+  }, [n, full, speed, instant]);
+
+  return <span>{full.slice(0, n)}{n < full.length ? <span style={{ opacity: .6 }}>▌</span> : null}</span>;
+}
+
+function Btn(props) {
+  const cls = ['btn', props.variant || '', props.wide ? 'wide' : '', props.sm ? 'sm' : ''].join(' ');
+  return (
+    <button className={cls} onClick={props.onClick} disabled={props.disabled} type="button">
+      {props.children}
+    </button>
+  );
+}
+
+function Panel(props) {
+  return (
+    <section className={'panel' + (props.tight ? ' tight' : '') + (props.className ? ' ' + props.className : '')} style={props.style}>
+      {props.title ? (
+        <header className="row" style={{ marginBottom: 12 }}>
+          <h2 className="grow">{props.title}</h2>
+          {props.action}
+        </header>
+      ) : null}
+      {props.children}
+    </section>
+  );
+}
+
+function Bar(props) {
+  const pct = Math.max(0, Math.min(100, props.value));
+  return <div className="progress"><i style={{ width: pct + '%' }} /></div>;
+}
+
+function TopBar(props) {
+  const { save, go, online } = props;
+  const p = save.progress;
+  return (
+    <div className="topbar">
+      <div className="topbar-in">
+        <div className="logo" onClick={function () { go('menu'); }} style={{ cursor: 'pointer' }}>
+          UMBRAL<small>PROTOCOLO E-07</small>
+        </div>
+        <div className="spacer" />
+        <span className="chip" title="Sincronía total acumulada">SINCRONÍA <b>{p.sync}</b></span>
+        <span className="chip amber">CALIBRACIÓN <b>{p.calibration}</b></span>
+        <span className="chip ice">FRAGMENTOS <b>{p.fragments.length}/12</b></span>
+        <span className={'dot' + (online ? '' : ' off')} title={online ? 'Guardado local activo' : 'Sin conexión'} />
+      </div>
+    </div>
+  );
+}
+
+function Modal(props) {
+  return (
+    <div className="overlay" role="dialog" aria-modal="true">
+      <div className="modal panel">{props.children}</div>
+    </div>
+  );
+}
+
+function Toggle(props) {
+  return (
+    <button type="button" className={'toggle' + (props.on ? ' on' : '')} onClick={props.onChange}
+      aria-pressed={props.on} aria-label={props.label || 'alternar'} />
+  );
+}
+
+/* ---------------------------------------------------------------------
+   7. PANTALLAS
+   --------------------------------------------------------------------- */
+
+/* 1 · SPLASH */
+function Splash(props) {
+  const { onDone } = props;
+  const [pct, setPct] = useState(0);
+  const steps = ['Inicializando CORA…', 'Verificando enlace neural…', 'Sincronizando UMBRAL-03…', 'Listo.'];
+  const [step, setStep] = useState(0);
+
+  useEffect(function () {
+    const t = setInterval(function () {
+      setPct(function (p) {
+        const nx = Math.min(100, p + 14);
+        setStep(Math.min(steps.length - 1, Math.floor(nx / 25)));
+        return nx;
+      });
+    }, 190);
+    const end = setTimeout(onDone, 1900);
+    return function () { clearInterval(t); clearTimeout(end); };
+  }, []);
+
+  return (
+    <div className="splash">
+      <div className="sub">VELA · Base Kessler</div>
+      <h1>UMBRAL</h1>
+      <div className="sub" style={{ letterSpacing: '.5em' }}>PROTOCOLO E-07</div>
+      <div className="boot">
+        <div className="row"><span className="grow">{steps[step]}</span><span>{pct}%</span></div>
+        <div className="bar"><div className="fill" style={{ width: pct + '%' }} /></div>
+      </div>
+      <button className="btn ghost sm" onClick={onDone}>Saltar</button>
+    </div>
+  );
+}
+
+/* 2 · ACCESO */
+function Login(props) {
+  const { save, onLogin, onGuest } = props;
+  const [alias, setAlias] = useState(save.profile.alias || 'Enlace-07');
+  const [email, setEmail] = useState('');
+  const [pass, setPass] = useState('');
+  const [error, setError] = useState('');
+  const [mode, setMode] = useState('login');
+  const avatars = ['N', 'A', 'B', 'C', '∅', '✦', 'Δ', 'Ω'];
+  const [avatar, setAvatar] = useState(save.profile.avatar || 'N');
+
+  function submit(e) {
+    e.preventDefault();
+    if (alias.trim().length < 3) { setError('El alias debe tener al menos 3 caracteres.'); return; }
+    if (mode !== 'guest') {
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setError('Correo no válido.'); return; }
+      if (pass.length < 6) { setError('La contraseña debe tener al menos 6 caracteres.'); return; }
+    }
+    setError('');
+    onLogin({ alias: alias.trim(), avatar: avatar, email: mode === 'guest' ? null : email });
+  }
+
+  return (
+    <div className="shell" style={{ maxWidth: 560 }}>
+      <div className="menu-hero">
+        <div className="tag">Acceso de enlace</div>
+        <h1>Identifícate</h1>
+        <div className="sub">VELA necesita saber a quién le está midiendo la sincronía.</div>
+      </div>
+
+      <Panel>
+        <div className="row" style={{ marginBottom: 16 }}>
+          <Btn sm variant={mode === 'login' ? 'primary' : 'ghost'} onClick={function () { setMode('login'); }}>Entrar</Btn>
+          <Btn sm variant={mode === 'register' ? 'primary' : 'ghost'} onClick={function () { setMode('register'); }}>Crear cuenta</Btn>
+          <Btn sm variant={mode === 'guest' ? 'primary' : 'ghost'} onClick={function () { setMode('guest'); }}>Invitada</Btn>
+        </div>
+
+        <form className="col" onSubmit={submit}>
+          <div className="field">
+            <label>Alias de enlace</label>
+            <input value={alias} onChange={function (e) { setAlias(e.target.value); }} maxLength={18}
+              placeholder="Cómo te verá el ranking" />
+          </div>
+
+          {mode !== 'guest' ? (
+            <div className="field">
+              <label>Correo</label>
+              <input type="email" value={email} onChange={function (e) { setEmail(e.target.value); }}
+                placeholder="nara@vela.es" autoComplete="email" />
+            </div>
+          ) : null}
+
+          {mode !== 'guest' ? (
+            <div className="field">
+              <label>Contraseña</label>
+              <input type="password" value={pass} onChange={function (e) { setPass(e.target.value); }}
+                placeholder="Mínimo 6 caracteres" autoComplete="current-password" />
+            </div>
+          ) : null}
+
+          <div className="field">
+            <label>Insignia</label>
+            <div className="avatars">
+              {avatars.map(function (a) {
+                return (
+                  <button key={a} type="button" className={'av' + (a === avatar ? ' on' : '')}
+                    onClick={function () { setAvatar(a); }}>{a}</button>
+                );
+              })}
+            </div>
+          </div>
+
+          {error ? <div className="banner" style={{ borderColor: 'rgba(255,59,77,.4)', background: 'rgba(255,59,77,.09)', color: '#ffc2c8' }}>{error}</div> : null}
+
+          <Btn variant="primary" wide onClick={submit}>
+            {mode === 'guest' ? 'Entrar como invitada' : mode === 'register' ? 'Crear cuenta' : 'Entrar'}
+          </Btn>
+          <Btn variant="ghost" wide onClick={onGuest}>Seguir sin cuenta</Btn>
+        </form>
+
+        <div className="hr" />
+        <p className="tag" style={{ lineHeight: 1.7 }}>
+          Prototipo sin base de datos: la cuenta y el progreso se guardan en este navegador. No se envía nada a ningún servidor.
+        </p>
+      </Panel>
+    </div>
+  );
+}
+
+/* 3 · MENÚ */
+function Menu(props) {
+  const { save, go, onNewGame } = props;
+  const run = save.run;
+  const episode = run ? EPISODES.filter(function (e) { return e.id === run.episodeId; })[0] : null;
+  const p = save.progress;
+
+  const tiles = [
+    { id: 'episodes', ico: '◈', t: 'Episodios', s: p.episodesDone.length + '/4 completados' },
+    { id: 'shop', ico: '¤', t: 'Tienda', s: 'Calibración ' + p.calibration },
+    { id: 'collection', ico: '◆', t: 'Expediente', s: p.fragments.length + '/12 Fragmentos' },
+    { id: 'ranking', ico: '≡', t: 'Ranking', s: 'Top global' },
+    { id: 'profile', ico: '☰', t: 'Perfil', s: p.achievements.length + '/12 logros' },
+    { id: 'settings', ico: '⚙', t: 'Ajustes', s: 'Audio · texto · acceso' }
+  ];
+
+  return (
+    <div className="shell">
+      <div className="menu-hero">
+        <div className="tag">Bienvenida, {save.profile.alias}</div>
+        <h1>UMBRAL</h1>
+        <div className="sub">{episode ? 'Partida en curso · Episodio ' + episode.n + ' · ' + episode.title : 'La marea ha entrado tres kilómetros tierra adentro.'}</div>
+      </div>
+
+      {run && episode ? (
+        <Panel style={{ marginBottom: 14 }}>
+          <div className="row">
+            <div className="grow">
+              <div className="tag">Continuar</div>
+              <div style={{ fontFamily: "'Chakra Petch'", fontSize: '1.05rem', letterSpacing: '.08em' }}>
+                Episodio {episode.n} · {episode.title}
+              </div>
+              <div className="tag" style={{ marginTop: 4 }}>
+                Nodo {run.nodeIndex + 1} de {run.nodesTotal} · Sincronía {run.sync} · Estabilidad {run.stability}
+              </div>
+              <div style={{ marginTop: 8 }}><Bar value={(run.nodeIndex / run.nodesTotal) * 100} /></div>
+            </div>
+            <Btn variant="primary" onClick={function () { go('game'); }}>Continuar</Btn>
+          </div>
+        </Panel>
+      ) : null}
+
+      <div className="grid2" style={{ marginBottom: 12 }} id="acciones">
+        <Btn variant="primary" onClick={onNewGame}>Nueva partida</Btn>
+        <Btn onClick={function () { if (run) { go('game'); } else { go('episodes'); } }}>
+          {run ? 'Continuar partida' : 'Elegir episodio'}
+        </Btn>
+      </div>
+
+      <div className="grid3">
+        {tiles.map(function (t) {
+          return (
+            <button key={t.id} className="tile" onClick={function () { go(t.id); }}>
+              <span className="ico">{t.ico}</span>
+              <b>{t.t}</b>
+              <span>{t.s}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* 4 · SELECCIÓN DE EPISODIO */
+function Episodes(props) {
+  const { save, onPlay, go } = props;
+  const done = save.progress.episodesDone;
+  const ranks = save.progress.bestRanks;
+
+  function unlocked(i) {
+    if (i === 0) return true;
+    // Se desbloquea el siguiente episodio si el anterior está cerrado o ya empezado.
+    const prev = EPISODES[i - 1].id;
+    return done.indexOf(prev) !== -1 || (save.startedEpisodes || []).indexOf(prev) !== -1;
+  }
+
+  return (
+    <div className="shell">
+      <div className="row" style={{ marginBottom: 14 }}>
+        <Btn sm variant="ghost" onClick={function () { go('menu'); }}>← Menú</Btn>
+        <div className="grow" />
+        <span className="pill">{done.length}/4 completados</span>
+      </div>
+
+      <div className="menu-hero"><h1>Episodios</h1><div className="sub">Cuatro noches. Cuatro formas de perder la memoria.</div></div>
+
+      <div className="episodes">
+        {EPISODES.map(function (ep, i) {
+          const open = unlocked(i);
+          const rank = ranks[ep.id];
+          return (
+            <div key={ep.id} className={'ep panel' + (open ? '' : ' locked')}>
+              <div className="thumb">
+                <span className="num">0{ep.n}</span>
+                {rank ? <span className={'badge ' + rank}>{rank}</span> : null}
+                {!open ? <span className="badge" style={{ right: 'auto', left: 8 }}>▮ bloqueado</span> : null}
+              </div>
+              <h3>Ep. {ep.n} · {ep.title}</h3>
+              <div className="tag">{ep.tag}</div>
+              <p style={{ fontSize: '.82rem', color: 'var(--dim)', margin: '2px 0 8px' }}>{ep.blurb}</p>
+              <div className="spacer" />
+              <Btn sm variant={open ? 'primary' : 'ghost'} disabled={!open}
+                onClick={function () { onPlay(ep.id); }}>
+                {rank ? 'Rejugar' : open ? 'Jugar' : 'Completa el anterior'}
+              </Btn>
+            </div>
+          );
+        })}
+      </div>
+
+      <Panel title="Progreso" tight>
+        <Bar value={(done.length / EPISODES.length) * 100} />
+        <div className="row" style={{ marginTop: 10 }}>
+          <span className="chip">SINCRONÍA <b>{save.progress.sync}</b></span>
+          <span className="chip amber">CALIBRACIÓN <b>{save.progress.calibration}</b></span>
+          <span className="chip ice">FRAGMENTOS <b>{save.progress.fragments.length}/12</b></span>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+/* 5 · PANTALLA DE JUEGO */
+function Game(props) {
+  const { save, run, onChoose, onPause } = props;
+  const episode = EPISODES.filter(function (e) { return e.id === run.episodeId; })[0];
+  const node = episode.nodes[run.nodeIndex];
+  const speaker = CHARS[node.speaker] || CHARS.sys;
+  const [reply, setReply] = useState(null);
+  const [pending, setPending] = useState(null);
+  const [focused, setFocused] = useState(null);
+  const [hint, setHint] = useState(false);
+  const optRefs = useRef([]);
+
+  useEffect(function () { setReply(null); setPending(null); setFocused(null); setHint(false); }, [node.id]);
+
+  useEffect(function () {
+    function onKey(e) {
+      if (e.target && /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+      const n = parseInt(e.key, 10);
+      if (n >= 1 && n <= node.options.length && !reply) {
+        const opt = node.options[n - 1];
+        if (optionAvailable(opt, save, run)) { choose(opt); }
+      }
+      if (e.key === 'Escape') onPause();
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const enabled = node.options.map(function (o, i) { return { o: o, i: i }; })
+          .filter(function (x) { return optionAvailable(x.o, save, run); });
+        if (!enabled.length) return;
+        const current = enabled.map(function (x) { return x.i; }).indexOf(focused);
+        const delta = e.key === 'ArrowDown' ? 1 : -1;
+        const nextIdx = enabled[(current + delta + enabled.length) % enabled.length].i;
+        setFocused(nextIdx);
+        if (optRefs.current[nextIdx]) optRefs.current[nextIdx].focus();
+      }
+    }
+    // Enter lo gestiona el propio botón enfocado (comportamiento nativo).
+    window.addEventListener('keydown', onKey);
+    return function () { window.removeEventListener('keydown', onKey); };
+  }, [node, reply, save, run, focused]);
+
+  function choose(opt) {
+    if (reply) return;
+    const risky = (opt.stab || 0) < 0;
+    const shielded = shopLevel(save, 'shield') > 0 && !run.shieldUsed;
+    if (risky && save.settings.confirmChoices && !shielded && pending !== opt.label) {
+      setPending(opt.label);
+      return;
+    }
+    setPending(null);
+    const applied = applyOption(save, run, node, opt);
+    setReply({ opt: opt, applied: applied });
+  }
+
+  function advance() {
+    if (!reply) return;
+    onChoose(reply.opt, reply.applied);
+  }
+
+  const shown = reply ? reply.applied : run;
+
+  return (
+    <div className="shell game">
+      <div className="hud">
+        <Btn sm variant="ghost" onClick={onPause}>❙❙ Pausa</Btn>
+        <span className="chip">SINCRONÍA <b>{shown.sync}</b></span>
+        <span className="tag" style={{ marginLeft: 4 }}>ESTABILIDAD</span>
+        <div className="pips">
+          {Array.from({ length: maxStability(save) }).map(function (_, i) {
+            return <span key={i} className={'pip' + (i < shown.stability ? ' on' : '')} />;
+          })}
+        </div>
+        <div className="spacer" />
+        <span className="tag">EP {episode.n} · ACTO {node.act} · {run.nodeIndex + 1}/{run.nodesTotal}</span>
+        <Btn sm variant="ghost" onClick={function () { setHint(function (h) { return !h; }); }}>Pista de CORA</Btn>
+      </div>
+
+      <div style={{ marginTop: -4 }}><Bar value={(run.nodeIndex / run.nodesTotal) * 100} /></div>
+
+      <div className="scene">
+        <span className="lbl">{node.scene}</span>
+        <div className="node" />
+        <div className="sea" />
+      </div>
+
+      <Panel tight>
+        {reply ? (
+          <div className="dialogue">
+            <div className={'portrait ' + ((CHARS[reply.opt.who || node.speaker] || speaker).cls)}>
+              {(CHARS[reply.opt.who || node.speaker] || speaker).ini}
+            </div>
+            <div className="grow">
+              <div className="speaker">{(CHARS[reply.opt.who || node.speaker] || speaker).name}</div>
+              <div className="line">
+                <Typewriter speed={save.settings.textSpeed} text={reply.opt.reply || 'Nara no dijo nada. La unidad siguió respondiendo.'} />
+              </div>
+              <div className="row" style={{ marginTop: 8 }}>
+                <span className="pill" style={{ color: (reply.applied.sync - run.sync) >= 0 ? 'var(--green)' : 'var(--alarm)' }}>
+                  {reply.applied.sync - run.sync >= 0 ? '+' : ''}{reply.applied.sync - run.sync} de Sincronía
+                </span>
+                {reply.opt.frag ? <span className="pill">◇ Fragmento obtenido</span> : null}
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="dialogue">
+            <div className={'portrait ' + speaker.cls}>{speaker.ini}</div>
+            <div className="grow">
+              <div className="speaker">{speaker.name} <span className="tag" style={{ marginLeft: 6 }}>{speaker.role}</span></div>
+              <div className="line">
+                <Typewriter speed={save.settings.textSpeed} text={node.text} />
+              </div>
+            </div>
+          </div>
+        )}
+      </Panel>
+
+      {hint && !reply ? (
+        <div className="banner" style={{ marginBottom: 0 }}>
+          <span className="mono" style={{ color: 'var(--ice)' }}>CORA</span>
+          <span className="grow">
+            La opción {bestOptionIndex(node, save, run) + 1} es la que menos le cuesta a la unidad.
+            {node.options[bestOptionIndex(node, save, run)].frag ? ' Además desbloquea un Fragmento.' : ''}
+          </span>
+        </div>
+      ) : null}
+
+      {reply ? (
+        <Btn variant="primary" wide onClick={advance}>
+          Continuar →
+        </Btn>
+      ) : (
+        <div className="options">
+          {node.options.map(function (opt, i) {
+            const available = optionAvailable(opt, save, run);
+            return (
+              <button key={i} ref={function (el) { optRefs.current[i] = el; }}
+                className={'opt' + (focused === i ? ' focus' : '')} disabled={!available}
+                onFocus={function () { setFocused(i); }} onClick={function () { choose(opt); }}>
+                <span className="n">{i + 1}{shopLevel(save, 'echo') && i === bestOptionIndex(node, save, run) ? '·' : ''}</span>
+                <span className="txt">
+                  {pending === opt.label ? '⚠ Segunda pulsación para confirmar: ' : ''}{opt.label}
+                  {!available ? <span className="tag" style={{ display: 'block' }}>▮ {requirementLabel(opt)}</span> : null}
+                  {pending === opt.label ? <span className="tag" style={{ display: 'block', color: 'var(--alarm)' }}>Esta opción resta Estabilidad</span> : null}
+                </span>
+                <span className="meta">
+                  {save.settings.showCost ? <b>{opt.sync >= 0 ? '+' : ''}{opt.sync}</b> : null}
+                  {save.settings.showCost && opt.stab ? <i> {opt.stab > 0 ? '+' : ''}{opt.stab}◈</i> : null}
+                  {opt.frag ? ' ◇' : ''}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* 6 · PAUSA (modal) */
+function PauseModal(props) {
+  const { save, run, onResume, onRestart, onExit, onMenu, onSettings } = props;
+  const episode = EPISODES.filter(function (e) { return e.id === run.episodeId; })[0];
+  return (
+    <Modal>
+      <h2>Pausa</h2>
+      <div className="tag" style={{ marginBottom: 14 }}>Episodio {episode.n} · {episode.title}</div>
+      <div className="row" style={{ marginBottom: 12 }}>
+        <span className="chip">SINCRONÍA <b>{run.sync}</b></span>
+        <span className="chip ice">NODO <b>{run.nodeIndex + 1}/{run.nodesTotal}</b></span>
+        <span className="chip amber">CALIB <b>{save.progress.calibration}</b></span>
+      </div>
+      <div className="breakdown" style={{ marginBottom: 16 }}>
+        {run.history.map(function (h, i) {
+          return (
+            <div key={i}>
+              <span style={{ color: 'var(--dim)' }}>{h.label.slice(0, 46)}{h.label.length > 46 ? '…' : ''}</span>
+              <b>+{h.sync}</b>
+            </div>
+          );
+        })}
+        {run.history.length === 0 ? <div><span style={{ color: 'var(--dim)' }}>Sin decisiones todavía.</span><b>0</b></div> : null}
+      </div>
+      <div className="col">
+        <Btn variant="primary" wide onClick={onResume}>Continuar</Btn>
+        <div className="grid2">
+          <Btn onClick={onSettings}>Ajustes rápidos</Btn>
+          <Btn onClick={onRestart}>Reiniciar episodio</Btn>
+        </div>
+        <div className="grid2">
+          <Btn variant="ghost" onClick={onExit}>Salir al menú</Btn>
+          <Btn variant="ghost" onClick={onMenu}>Ir a episodios</Btn>
+        </div>
+      </div>
+      <p className="tag" style={{ marginTop: 14 }}>El progreso se ha guardado automáticamente en el nodo actual.</p>
+    </Modal>
+  );
+}
+
+/* 7 · RESULTADO */
+function Result(props) {
+  const { save, result, go, onReplay, onNext } = props;
+  const prevFrags = (result.prevFragments || []).slice();
+  const newFrags = result.fragments.filter(function (f) { return prevFrags.indexOf(f) === -1; });
+  const next = EPISODES.filter(function (e) { return e.n === result.n + 1; })[0];
+  const isEnd = result.n === 4 && !result.aborted;
+  const ending = isEnd ? describeEnding(result) : null;
+
+  return (
+    <div className="shell" style={{ maxWidth: 620 }}>
+      <div className={'rank-seal ' + (result.aborted ? 'X' : result.rank)}>{result.aborted ? '✕' : result.rank}</div>
+      <div className="center" style={{ marginTop: 14 }}>
+        <div className="tag">{result.aborted ? 'Episodio abortado' : 'Episodio cerrado'}</div>
+        <h1 style={{ fontSize: '1.3rem', letterSpacing: '.1em' }}>
+          {result.aborted ? 'Unidad fuera de sincronía' : 'Ep. ' + result.n + ' · ' + result.title}
+        </h1>
+        <p style={{ color: 'var(--dim)', fontSize: '.88rem' }}>
+          {result.aborted
+            ? 'Nara ha perdido el contacto. Reintenta manteniendo la Estabilidad por encima de 1.'
+            : 'CORA ha archivado el episodio. La ciudad sigue sin saberlo.'}
+        </p>
+      </div>
+
+      <Panel tight className="mt">
+        <div className="breakdown">
+          <div><span>Sincronía de la partida</span><b>+{result.syncGain}</b></div>
+          <div><span>Decisiones tomadas</span><b>{result.history.length}</b></div>
+          <div><span>Calibración obtenida</span><b>+{result.calibration}</b></div>
+          <div><span>Fragmentos nuevos</span><b>{newFrags.length}</b></div>
+          <div><span>Estabilidad restante</span><b>{result.stabilityLeft}</b></div>
+          <div><span>Sincronía total acumulada</span><b>{save.progress.sync}</b></div>
+        </div>
+      </Panel>
+
+      {newFrags.length ? (
+        <Panel title="Fragmentos nuevos" tight className="mt">
+          <div className="grid3">
+            {newFrags.map(function (id) {
+              const f = FRAGMENTS.filter(function (x) { return x.id === id; })[0];
+              return (
+                <div key={id} className="frag">
+                  <span className="g">◆</span>
+                  <span className="nm">{f ? f.name : id}</span>
+                </div>
+              );
+            })}
+          </div>
+        </Panel>
+      ) : null}
+
+      {ending ? (
+        <Panel title="Final desbloqueado" tight className="mt">
+          <div className="row">
+            <span className="pill" style={{ fontSize: '.8rem', padding: '4px 10px' }}>{ending.letter}</span>
+            <div className="grow"><b style={{ fontFamily: "'Chakra Petch'" }}>{ending.title}</b>
+              <div className="tag">{ending.text}</div></div>
+          </div>
+        </Panel>
+      ) : null}
+
+      <Panel title="Tus decisiones" tight className="mt">
+        <div className="breakdown">
+          {result.history.map(function (h, i) {
+            return (
+              <div key={i}>
+                <span style={{ color: 'var(--dim)' }}>{h.label.slice(0, 54)}{h.label.length > 54 ? '…' : ''}</span>
+                <span><b>+{h.sync}</b> <span style={{ color: 'var(--dim)' }}>· {h.pct}% igual</span></span>
+              </div>
+            );
+          })}
+        </div>
+      </Panel>
+
+      <div className="col mt">
+        {!result.aborted && next ? <Btn variant="primary" wide onClick={onNext}>Siguiente episodio →</Btn> : null}
+        <div className="grid2">
+          <Btn onClick={onReplay}>Repetir episodio</Btn>
+          <Btn variant={result.aborted || !next ? 'primary' : ''} onClick={function () { go('episodes'); }}>Episodios</Btn>
+        </div>
+        <div className="grid2">
+          <Btn variant="ghost" onClick={function () { go('collection'); }}>Expediente</Btn>
+          <Btn variant="ghost" onClick={function () { go('ranking'); }}>Ranking</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function describeEnding(result) {
+  const has = function (f) { return result.fragments.indexOf(f) !== -1; };
+  if (has('umbral_cero') && has('eco_nara')) {
+    return { letter: 'C', title: 'Umbral Cero', text: 'Final verdadero. Has llamado al Nodo por su nombre y el Nodo ha contestado.' };
+  }
+  if (result.history.some(function (h) { return h.label.indexOf('Cerrar el Nodo desde dentro') !== -1; })) {
+    return { letter: 'A', title: 'Umbral Cero (sacrificio)', text: 'Nara se disuelve para cerrar el Nodo. CORA recuerda; la ciudad, no.' };
+  }
+  return { letter: 'B', title: 'Costa adentro', text: 'VELA cae, la ciudad se evacúa y amanece sobre una ría vacía.' };
+}
+
+/* 8 · TIENDA */
+function Shop(props) {
+  const { save, go, onBuy } = props;
+  return (
+    <div className="shell">
+      <div className="row" style={{ marginBottom: 14 }}>
+        <Btn sm variant="ghost" onClick={function () { go('menu'); }}>← Menú</Btn>
+        <div className="grow" />
+        <span className="chip amber">CALIBRACIÓN <b>{save.progress.calibration}</b></span>
+      </div>
+      {save.progress.calibration < 140 ? (
+        <div className="banner">Te faltan piezas: cierra un episodio con rango B o superior y vuelve al taller.</div>
+      ) : null}
+
+      <div className="menu-hero">
+        <h1>Taller de calibración</h1>
+        <div className="sub">Cinco mejoras, tres niveles. Se pagan con Calibración y se quedan en tu cuenta.</div>
+      </div>
+
+      <div className="grid2">
+        {SHOP.map(function (item) {
+          const level = shopLevel(save, item.id);
+          const maxed = level >= item.max;
+          const price = maxed ? 0 : item.price[level];
+          const affordable = save.progress.calibration >= price;
+          return (
+            <Panel key={item.id} tight className="shopcard">
+              <div className="row">
+                <span style={{ fontSize: '1.4rem', color: 'var(--green)' }}>{item.icon}</span>
+                <div className="grow">
+                  <b style={{ fontFamily: "'Chakra Petch'", letterSpacing: '.06em' }}>{item.name}</b>
+                  <div className="tag">{maxed ? 'Nivel máximo' : 'Nivel ' + level + ' / ' + item.max}</div>
+                </div>
+              </div>
+              <div className="lvl">
+                {Array.from({ length: item.max }).map(function (_, i) {
+                  return <i key={i} className={i < level ? 'on' : ''} />;
+                })}
+              </div>
+              <p style={{ fontSize: '.8rem', color: 'var(--dim)', margin: '2px 0 6px' }}>{item.desc}</p>
+              <div className="spacer" />
+              <Btn sm wide variant={!maxed && affordable ? 'primary' : 'ghost'} disabled={maxed || !affordable}
+                onClick={function () { onBuy(item); }}>
+                {maxed ? 'Completado' : affordable ? 'Calibrar · ' + price + ' ¤' : 'Faltan ' + (price - save.progress.calibration) + ' ¤'}
+              </Btn>
+            </Panel>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* 9 · EXPEDIENTE / COLECCIÓN */
+function Collection(props) {
+  const { save, go } = props;
+  const [open, setOpen] = useState(null);
+  const owned = save.progress.fragments;
+  const detail = open ? FRAGMENTS.filter(function (f) { return f.id === open; })[0] : null;
+
+  return (
+    <div className="shell">
+      <div className="row" style={{ marginBottom: 14 }}>
+        <Btn sm variant="ghost" onClick={function () { go('menu'); }}>← Menú</Btn>
+        <div className="grow" />
+        <span className="chip ice">RECUPERADOS <b>{owned.length}/12</b></span>
+      </div>
+      <div className="menu-hero">
+        <h1>Expediente</h1>
+        <div className="sub">Doce fragmentos de memoria. Los que faltan también dejan pistas.</div>
+      </div>
+      <div style={{ marginBottom: 14 }}><Bar value={(owned.length / 12) * 100} /></div>
+
+      {owned.length === 0 ? (
+        <div className="empty" style={{ marginBottom: 14 }}>
+          <span className="g">◆</span>
+          Aún no has recuperado ningún Fragmento.<br />
+          Vuelve al episodio 1 y mira más despacio.
+        </div>
+      ) : null}
+
+      <div className="grid4">
+        {FRAGMENTS.map(function (f) {
+          const has = owned.indexOf(f.id) !== -1;
+          return (
+            <button key={f.id} className={'frag' + (has ? '' : ' locked')} disabled={!has}
+              onClick={function () { setOpen(f.id); }}>
+              <span className="g">{has ? '◆' : '?'}</span>
+              <span className="nm">{has ? f.name : '???'}</span>
+              {!has ? <span className="tag" style={{ fontSize: '.6rem' }}>{f.where}</span> : null}
+            </button>
+          );
+        })}
+      </div>
+
+      {detail ? (
+        <Modal>
+          <div className="row" style={{ marginBottom: 10 }}>
+            <span style={{ fontSize: '1.6rem', color: 'var(--green)' }}>◆</span>
+            <div className="grow">
+              <h2 style={{ fontSize: '.98rem' }}>{detail.name}</h2>
+              <div className="tag">{detail.where}</div>
+            </div>
+          </div>
+          <p style={{ color: 'var(--bone)', fontSize: '.92rem', lineHeight: 1.7 }}>{detail.text}</p>
+          <Btn wide onClick={function () { setOpen(null); }}>Cerrar</Btn>
+        </Modal>
+      ) : null}
+    </div>
+  );
+}
+
+/* 10 · RANKING */
+function Ranking(props) {
+  const { save, go } = props;
+  const [tab, setTab] = useState('global');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(function () {
+    const t = setTimeout(function () { setLoading(false); }, 550);
+    return function () { clearTimeout(t); };
+  }, [tab]);
+
+  const me = {
+    alias: save.profile.alias + ' (tú)',
+    sync: save.progress.sync,
+    isMe: true
+  };
+
+  // FIX: `rows` se declara ANTES de `myPos`, que la usa. Con `const` en zona
+  // muerta temporal, el orden original lanzaba ReferenceError y el ranking
+  // nunca llegaba a pintarse.
+  const rows = useMemo(function () {
+    if (tab === 'weekly') {
+      // La tabla semanal se calcula con una semilla fija para que no cambie al re-renderizar.
+      return RANK_SEED.slice(0, 12).map(function (r, i) {
+        const jitter = (i * 37) % 61;
+        return { pos: i + 1, alias: r.alias, sync: Math.round(r.sync * 0.42) + jitter };
+      }).sort(function (a, b) { return b.sync - a.sync; });
+    }
+    return RANK_SEED;
+  }, [tab]);
+
+  const myPos = rows.concat([me]).sort(function (a, b) { return b.sync - a.sync; })
+    .map(function (r, i) { return { alias: r.alias, pos: i + 1 }; })
+    .filter(function (r) { return r.alias === me.alias; })[0];
+
+  const all = rows.concat([{ pos: rows.length + 1, alias: me.alias, sync: me.sync, isMe: true }])
+    .sort(function (a, b) { return b.sync - a.sync; })
+    .map(function (r, i) { return { ...r, pos: i + 1 }; });
+
+  return (
+    <div className="shell">
+      <div className="row" style={{ marginBottom: 14 }}>
+        <Btn sm variant="ghost" onClick={function () { go('menu'); }}>← Menú</Btn>
+        <div className="grow" />
+        <span className="chip">TU SINCRONÍA <b>{save.progress.sync}</b></span>
+      </div>
+      <div className="menu-hero">
+        <h1>Ranking</h1>
+        <div className="sub">Sincronía total acumulada. Sin partidas en tiempo real, sin chat.</div>
+      </div>
+
+      {save.profile.guest ? (
+        <div className="banner">Estás en modo invitada: tu marca es local y no se comparte.</div>
+      ) : null}
+
+      <div className="row" style={{ marginBottom: 12 }}>
+        <Btn sm variant={tab === 'global' ? 'primary' : 'ghost'} onClick={function () { setTab('global'); }}>Global</Btn>
+        <Btn sm variant={tab === 'weekly' ? 'primary' : 'ghost'} onClick={function () { setTab('weekly'); }}>Semanal</Btn>
+        <div className="grow" />
+        {myPos ? <span className="pill">Tu puesto: #{myPos.pos}</span> : null}
+        <span className="tag">24 registros de ejemplo</span>
+      </div>
+
+      <Panel tight>
+        {loading ? (
+          <div className="col">
+            {Array.from({ length: 7 }).map(function (_, i) { return <div key={i} className="skel" />; })}
+          </div>
+        ) : rows.length === 0 ? (
+          <div className="empty">
+            <span className="g">≡</span>
+            Todavía no hay registros esta semana.<br />Sé la primera persona en dejar una huella.
+          </div>
+        ) : (
+          <div className="rk">
+            {all.map(function (r) {
+              return (
+                <div key={r.alias} className={'rkrow' + (r.isMe ? ' me' : '')}>
+                  <span className="pos">{r.pos}</span>
+                  <span className="av">{(r.alias || '?').slice(0, 1)}</span>
+                  <span className="nm">{r.alias}</span>
+                  <span className="sc">{r.sync}</span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Panel>
+      <p className="tag" style={{ marginTop: 12 }}>
+        Con base de datos, esta pantalla leería la colección leaderboard y fijaría tu fila con onSnapshot.
+      </p>
+    </div>
+  );
+}
+
+/* 11 · PERFIL */
+function Profile(props) {
+  const { save, go, onUpdate } = props;
+  const p = save.progress;
+  const [alias, setAlias] = useState(save.profile.alias);
+  const [avatar, setAvatar] = useState(save.profile.avatar);
+  const avatars = ['N', 'A', 'B', 'C', '∅', '✦', 'Δ', 'Ω'];
+  const xp = Math.min(100, Math.round((p.sync % 1000) / 10));
+  const level = 1 + Math.floor(p.sync / 1000);
+
+  const stats = [
+    { v: p.episodesDone.length + '/4', l: 'Episodios completados' },
+    { v: p.sync, l: 'Sincronía total' },
+    { v: bestRank(p.bestRanks), l: 'Mejor rango' },
+    { v: p.fragments.length + '/12', l: 'Fragmentos' },
+    { v: p.decisions, l: 'Decisiones tomadas' },
+    { v: p.decisions ? Math.round((p.correct / p.decisions) * 100) + '%' : '—', l: 'Ratio de acierto' },
+    { v: p.runs, l: 'Partidas cerradas' },
+    { v: p.achievements.length + '/12', l: 'Logros' }
+  ];
+
+  return (
+    <div className="shell">
+      <div className="row" style={{ marginBottom: 14 }}>
+        <Btn sm variant="ghost" onClick={function () { go('menu'); }}>← Menú</Btn>
+        <div className="grow" />
+        <span className="chip">NIVEL <b>{level}</b></span>
+      </div>
+
+      <Panel>
+        <div className="row">
+          <div className="av on" style={{ width: 64, height: 64, fontSize: '1.5rem' }}>{avatar}</div>
+          <div className="grow">
+            <input value={alias} maxLength={18} onChange={function (e) { setAlias(e.target.value); }}
+              style={{ background: 'transparent', border: 0, fontFamily: "'Chakra Petch'", fontSize: '1.2rem',
+                letterSpacing: '.08em', color: 'var(--bone)', width: '100%', padding: 0, outline: 'none' }} />
+            <div className="tag">Enlace de UMBRAL-03 · Base Kessler</div>
+            <div style={{ marginTop: 8 }}><Bar value={xp} /></div>
+            <div className="tag" style={{ marginTop: 4 }}>{xp}% para el nivel {level + 1}</div>
+          </div>
+        </div>
+        <div className="hr" />
+        <div className="avatars">
+          {avatars.map(function (a) {
+            return (
+              <button key={a} className={'av' + (a === avatar ? ' on' : '')}
+                onClick={function () { setAvatar(a); }}>{a}</button>
+            );
+          })}
+        </div>
+        <div className="row" style={{ marginTop: 12 }}>
+          <Btn sm variant="primary" disabled={alias.trim().length < 3 || (alias === save.profile.alias && avatar === save.profile.avatar)}
+            onClick={function () { onUpdate({ alias: alias.trim(), avatar: avatar }); }}>Guardar cambios</Btn>
+          <span className="tag">Se aplica al ranking local al instante.</span>
+        </div>
+      </Panel>
+
+      <Panel title="Estadísticas" tight className="mt">
+        <div className="grid4">
+          {stats.map(function (s) {
+            return <div key={s.l} className="stat"><b>{s.v}</b><span>{s.l}</span></div>;
+          })}
+        </div>
+      </Panel>
+
+      <Panel title="Logros" tight className="mt">
+        {ACHIEVEMENTS.map(function (a) {
+          const on = p.achievements.indexOf(a.id) !== -1;
+          return (
+            <div key={a.id} className={'ach' + (on ? ' on' : '')}>
+              <div className="g">{a.icon}</div>
+              <div className="nm">{a.name}<span>{a.desc}</span></div>
+              <div className="ok">{on ? 'OBTENIDO' : 'PENDIENTE'}</div>
+            </div>
+          );
+        })}
+      </Panel>
+
+      {p.endings.length ? (
+        <Panel title="Finales vistos" tight className="mt">
+          <div className="row">{p.endings.map(function (e) { return <span key={e} className="pill">Final {e}</span>; })}</div>
+        </Panel>
+      ) : null}
+    </div>
+  );
+}
+
+function bestRank(map) {
+  const order = ['D', 'C', 'B', 'A', 'S'];
+  let best = '—';
+  Object.values(map || {}).forEach(function (r) {
+    if (order.indexOf(r) > order.indexOf(best)) best = r;
+  });
+  return best;
+}
+
+/* 12 · AJUSTES */
+function Settings(props) {
+  const { save, go, setSettings, onReset, onLogout } = props;
+  const s = save.settings;
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [word, setWord] = useState('');
+
+  function set(key, value) {
+    const next = { ...s, [key]: value };
+    setSettings(next);
+  }
+
+  return (
+    <div className="shell" style={{ maxWidth: 760 }}>
+      <div className="row" style={{ marginBottom: 14 }}>
+        <Btn sm variant="ghost" onClick={function () { go(save.run ? 'game' : 'menu'); }}>← Volver</Btn>
+        <div className="grow" />
+        <span className="tag">v1.0.0 · prototipo local</span>
+      </div>
+      <div className="menu-hero"><h1>Ajustes</h1><div className="sub">Todo se aplica en vivo y se guarda en este navegador.</div></div>
+
+      <Panel title="Audio">
+        <div className="setrow"><div className="lbl"><b>Música</b><span>Volumen del tema de la base</span></div>
+          <input type="range" min="0" max="100" value={s.music} onChange={function (e) { set('music', +e.target.value); }} />
+          <span className="tag" style={{ width: 34, textAlign: 'right' }}>{s.music}</span></div>
+        <div className="setrow"><div className="lbl"><b>Efectos</b><span>Interfaz, sellos y transiciones</span></div>
+          <input type="range" min="0" max="100" value={s.sfx} onChange={function (e) { set('sfx', +e.target.value); }} />
+          <span className="tag" style={{ width: 34, textAlign: 'right' }}>{s.sfx}</span></div>
+      </Panel>
+
+      <Panel title="Texto y decisiones" className="mt">
+        <div className="setrow"><div className="lbl"><b>Velocidad de texto</b><span>De lenta a instantánea</span></div>
+          <input type="range" min="0" max="100" value={s.textSpeed} onChange={function (e) { set('textSpeed', +e.target.value); }} /></div>
+        <div className="setrow"><div className="lbl"><b>Mostrar coste de las opciones</b><span>Enseña +Sincronía y Estabilidad en cada botón</span></div>
+          <Toggle on={s.showCost} onChange={function () { set('showCost', !s.showCost); }} label="mostrar coste" /></div>
+        <div className="setrow"><div className="lbl"><b>Confirmar decisiones irreversibles</b><span>Pide una segunda pulsación en las opciones marcadas</span></div>
+          <Toggle on={s.confirmChoices} onChange={function () { set('confirmChoices', !s.confirmChoices); }} label="confirmar decisiones" /></div>
+      </Panel>
+
+      <Panel title="Accesibilidad" className="mt">
+        <div className="setrow"><div className="lbl"><b>Reducir movimiento</b><span>Desactiva animaciones y pulsos</span></div>
+          <Toggle on={s.reduceMotion} onChange={function () { set('reduceMotion', !s.reduceMotion); }} label="reducir movimiento" /></div>
+        <div className="setrow"><div className="lbl"><b>Alto contraste</b><span>Refuerza bordes y aclara el texto secundario</span></div>
+          <Toggle on={s.highContrast} onChange={function () { set('highContrast', !s.highContrast); }} label="alto contraste" /></div>
+        <div className="setrow"><div className="lbl"><b>Tamaño de texto</b><span>Se aplica a toda la aplicación</span></div>
+          <select value={s.scale} onChange={function (e) { set('scale', +e.target.value); }}
+            style={{ background: 'rgba(10,5,18,.7)', border: '1px solid rgba(242,239,230,.18)',
+              borderRadius: 8, padding: '7px 10px', color: 'var(--bone)' }}>
+            <option value={90}>90 %</option><option value={100}>100 %</option>
+            <option value={112}>112 %</option><option value={125}>125 %</option><option value={140}>140 %</option>
+          </select></div>
+      </Panel>
+
+      <Panel title="Cuenta" className="mt">
+        <div className="setrow"><div className="lbl"><b>Alias</b><span>{save.profile.alias} · {save.profile.guest ? 'invitada' : (save.profile.email || 'cuenta local')}</span></div>
+          <Btn sm variant="ghost" onClick={function () { go('profile'); }}>Editar</Btn></div>
+        <div className="setrow"><div className="lbl"><b>Idioma</b><span>El prototipo está en español</span></div>
+          <span className="pill">ES</span></div>
+        <div className="setrow"><div className="lbl"><b>Borrar progreso</b><span>Elimina perfil, partida, fragmentos y logros</span></div>
+          <Btn sm variant="danger" onClick={function () { setConfirmReset(true); }}>Borrar</Btn></div>
+        <div className="setrow"><div className="lbl"><b>Cerrar sesión</b><span>Vuelve a la pantalla de acceso</span></div>
+          <Btn sm variant="ghost" onClick={onLogout}>Salir</Btn></div>
+      </Panel>
+
+      {confirmReset ? (
+        <Modal>
+          <h2>Borrar progreso</h2>
+          <p style={{ color: 'var(--dim)', fontSize: '.88rem' }}>
+            Esto elimina la partida, los Fragmentos, los logros y la tienda. No se puede deshacer.
+            Escribe <b style={{ color: 'var(--alarm)' }}>CONFIRMAR</b> para continuar.
+          </p>
+          <div className="field"><input value={word} onChange={function (e) { setWord(e.target.value); }} placeholder="CONFIRMAR" /></div>
+          <div className="grid2" style={{ marginTop: 12 }}>
+            <Btn variant="ghost" onClick={function () { setConfirmReset(false); setWord(''); }}>Cancelar</Btn>
+            <Btn variant="danger" disabled={word !== 'CONFIRMAR'} onClick={function () { setConfirmReset(false); setWord(''); onReset(); }}>Borrar todo</Btn>
+          </div>
+        </Modal>
+      ) : null}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------
+   8. APLICACIÓN
+   --------------------------------------------------------------------- */
+
+function withEpStarted(state, episodeId) {
+  return {
+    ...state,
+    run: startRun(state, episodeId),
+    startedEpisodes: (state.startedEpisodes || []).indexOf(episodeId) === -1
+      ? (state.startedEpisodes || []).concat([episodeId])
+      : state.startedEpisodes,
+    lastResult: null
+  };
+}
+
+function App() {
+  const [save, setSave] = useState(loadSave);
+  const [screen, setScreen] = useState('splash');
+  const [paused, setPaused] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [online, setOnline] = useState(navigator.onLine);
+  const saveRef = useRef(save);
+  saveRef.current = save;
+
+  // Persistencia automática
+  useEffect(function () { persist(save); }, [save]);
+
+  // Modo sin conexión
+  useEffect(function () {
+    function on() { setOnline(true); setToast('Enlace con VELA restablecido.'); }
+    function off() { setOnline(false); }
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return function () { window.removeEventListener('online', on); window.removeEventListener('offline', off); };
+  }, []);
+
+  useEffect(function () {
+    if (!toast) return;
+    const t = setTimeout(function () { setToast(null); }, 2600);
+    return function () { clearTimeout(t); };
+  }, [toast]);
+
+  // Clases globales de accesibilidad
+  useEffect(function () {
+    const c = document.body.classList;
+    c.toggle('reduced', save.settings.reduceMotion);
+    c.toggle('contrast', save.settings.highContrast);
+    document.documentElement.style.setProperty('--scale', String(save.settings.scale / 100));
+  }, [save.settings.reduceMotion, save.settings.highContrast, save.settings.scale]);
+
+  // Atajos: Esc no cierra la pausa por accidente
+  useEffect(function () {
+    function onKey(e) {
+      if (e.key === 'Escape' && paused) setPaused(false);
+    }
+    window.addEventListener('keydown', onKey);
+    return function () { window.removeEventListener('keydown', onKey); };
+  }, [paused]);
+
+  const update = useCallback(function (fn) {
+    setSave(function (prev) {
+      const next = typeof fn === 'function' ? fn(prev) : fn;
+      return next;
+    });
+  }, []);
+
+  function go(next) {
+    setScreen(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function handleLogin(profile) {
+    update(function (prev) {
+      const next = { ...prev, profile: { ...prev.profile, ...profile, guest: !profile.email } };
+      return next;
+    });
+    go('menu');
+  }
+
+  function newGame() {
+    update(function (prev) { return withEpStarted(prev, EPISODES[0].id); });
+    go('game');
+  }
+
+  function playEpisode(episodeId) {
+    update(function (prev) { return withEpStarted(prev, episodeId); });
+    go('game');
+  }
+
+  function choose(opt, applied) {
+    const episode = EPISODES.filter(function (e) { return e.id === applied.episodeId; })[0];
+    const isLast = applied.nodeIndex + 1 >= episode.nodes.length;
+    // Nota: finish() calcula el resultado con runOutcome, así que el nodo
+    // actual se contabiliza antes de cerrar el episodio.
+
+    if (applied.stability <= 0) {
+      if (shopLevel(saveRef.current, 'shield') > 0 && !applied.shieldUsed) {
+        const revived = { ...applied, stability: maxStability(saveRef.current), shieldUsed: true };
+        setToast('Escudo sináptico: la unidad se ha reiniciado. Estabilidad al máximo.');
+        update(function (prev) { return { ...prev, run: { ...revived, nodeIndex: revived.nodeIndex + 1 } }; });
+        return;
+      }
+      finish(applied, false);
+      return;
+    }
+    if (isLast) {
+      finish(applied, true);
+      return;
+    }
+    update(function (prev) { return { ...prev, run: { ...applied, nodeIndex: applied.nodeIndex + 1 } }; });
+  }
+
+  function finish(run, completed) {
+    update(function (prev) {
+      const result = runOutcome(prev, run);
+      let next = commitResult(prev, result);
+
+      if (completed && result.rank !== 'X' && result.n === 4) {
+        const ending = describeEnding(result);
+        if (next.progress.endings.indexOf(ending.letter) === -1) {
+          next.progress.endings.push(ending.letter);
+        }
+        // describeEnding ya exige los Fragmentos Umbral Cero y Eco de Nara
+        // para acreditar el final C, así que no hace falta comprobarlo aquí.
+      }
+      evaluateAchievements(next);
+      return next;
+    });
+    go('result');
+  }
+
+  function buy(item) {
+    const lvl = shopLevel(saveRef.current, item.id);
+    if (lvl >= item.max) return;
+    if (saveRef.current.progress.calibration < item.price[lvl]) return;
+    setToast(item.name + ' calibrado a nivel ' + (lvl + 1) + '.');
+    update(function (prev) {
+      const level = shopLevel(prev, item.id);
+      if (level >= item.max) return prev;
+      const price = item.price[level];
+      if (prev.progress.calibration < price) return prev;
+      const next = JSON.parse(JSON.stringify(prev));
+      next.progress.calibration -= price;
+      next.progress.shop[item.id] = level + 1;
+      evaluateAchievements(next);
+      return next;
+    });
+  }
+
+  function resetAll() {
+    const fresh = defaultSave();
+    setSave(fresh);
+    persist(fresh);
+    setToast('Progreso borrado.');
+    go('login');
+  }
+
+  function logout() {
+    setToast('Sesión cerrada. El progreso sigue guardado en este navegador.');
+    go('login');
+  }
+
+  function restartEpisode() {
+    const run = save.run;
+    if (!run) return;
+    update(function (prev) { return withEpStarted(prev, run.episodeId); });
+    setPaused(false);
+    go('game');
+  }
+
+  const showTopBar = ['menu', 'episodes', 'shop', 'collection', 'ranking', 'profile', 'game', 'result'].indexOf(screen) !== -1 && !paused;
+
+  return (
+    <div className={'app' + (save.settings.reduceMotion ? ' reduced' : '') + (save.settings.highContrast ? ' contrast' : '')}>
+      <div className="bg-grid" />
+      <div className="glow" />
+      <div className="scan" />
+
+      {!online ? <div className="offline-banner">Sin enlace con VELA. Puedes seguir jugando; el progreso se guarda en este navegador.</div> : null}
+
+      {showTopBar ? <TopBar save={save} go={go} online={online} /> : null}
+
+      {toast ? (
+        <div style={{ position: 'fixed', bottom: 18, left: '50%', transform: 'translateX(-50%)', zIndex: 40 }}
+          className="panel tight">{toast}</div>
+      ) : null}
+
+      {screen === 'splash' ? <Splash onDone={function () { go(save.profile.email || save.profile.guest ? 'menu' : 'login'); }} /> : null}
+
+      {screen === 'login' ? <Login save={save} onLogin={handleLogin} onGuest={function () { handleLogin({ alias: save.profile.alias || 'Invitada', avatar: save.profile.avatar, email: null }); }} /> : null}
+
+      {screen === 'menu' ? <Menu save={save} go={go} onNewGame={newGame} /> : null}
+
+      {screen === 'episodes' ? <Episodes save={save} go={go} onPlay={playEpisode} /> : null}
+
+      {screen === 'game' && save.run ? (
+        <Game save={save} run={save.run} onChoose={choose} onPause={function () { setPaused(true); }} />
+      ) : null}
+
+      {screen === 'result' && save.lastResult ? (
+        <Result save={save} result={save.lastResult} go={go}
+          onReplay={function () { playEpisode(save.lastResult.episodeId); }}
+          onNext={function () {
+            const next = EPISODES.filter(function (e) { return e.n === save.lastResult.n + 1; })[0];
+            if (next) playEpisode(next.id);
+          }} />
+      ) : null}
+
+      {screen === 'shop' ? <Shop save={save} go={go} onBuy={buy} /> : null}
+      {screen === 'collection' ? <Collection save={save} go={go} /> : null}
+      {screen === 'ranking' ? <Ranking save={save} go={go} /> : null}
+      {screen === 'profile' ? (
+        <Profile save={save} go={go}
+          onUpdate={function (patch) {
+            update(function (prev) { return { ...prev, profile: { ...prev.profile, ...patch } }; });
+            setToast('Perfil actualizado.');
+          }} />
+      ) : null}
+      {screen === 'settings' ? (
+        <Settings save={save} go={go}
+          setSettings={function (s) { update(function (prev) { return { ...prev, settings: s }; }); }}
+          onReset={resetAll} onLogout={logout} />
+      ) : null}
+
+      {paused && save.run ? (
+        <PauseModal save={save} run={save.run}
+          onResume={function () { setPaused(false); }}
+          onRestart={restartEpisode}
+          onExit={function () { setPaused(false); go('menu'); }}
+          onMenu={function () { setPaused(false); go('episodes'); }}
+          onSettings={function () { setPaused(false); go('settings'); }} />
+      ) : null}
+
+      {screen !== 'splash' && screen !== 'login' && screen !== 'game' ? (
+        <footer className="shell" style={{ paddingTop: 0, paddingBottom: 24, maxWidth: 1080 }}>
+          <div className="hr" />
+          <div className="row">
+            <span className="tag">UMBRAL · Protocolo E-07 — prototipo con datos locales</span>
+            <div className="spacer" />
+            <Btn sm variant="ghost" onClick={function () { go('settings'); }}>Ajustes</Btn>
+          </div>
+        </footer>
+      ) : null}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------
+   9. ARRANQUE
+   --------------------------------------------------------------------- */
+
+// FIX: sólo pintamos el panel de diagnóstico si root está vacío (fallo real de
+// arranque). Antes se ejecutaba con CUALQUIER error no capturado y sustituía
+// toda la interfaz ya montada por el panel de error.
+window.addEventListener('error', function (event) {
+  var root = document.getElementById('root');
+  if (!root || root.childElementCount > 0) return;
+  root.innerHTML = '<div style="padding:28px;font-family:monospace;color:#ffc2c8;background:#120a20;min-height:100vh">'
+    + '<h2 style="color:#7cff6b">UMBRAL · error al arrancar</h2>'
+    + '<p>' + String(event.message || 'Error desconocido') + '</p>'
+    + '<p style="color:#9b93ab">Línea ' + (event.lineno || '?') + ', columna ' + (event.colno || '?') + '</p>'
+    + '<p style="color:#9b93ab">Copia este texto y pásalo para corregirlo.</p></div>';
+});
+
+try {
+  ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+} catch (err) {
+  document.getElementById('root').innerHTML =
+    '<div style="padding:28px;font-family:monospace;color:#ffc2c8;background:#120a20;min-height:100vh">'
+    + '<h2 style="color:#7cff6b">UMBRAL · error al renderizar</h2><p>' + String(err && err.message || err) + '</p></div>';
+}
+</script>
+</body>
+</html>
